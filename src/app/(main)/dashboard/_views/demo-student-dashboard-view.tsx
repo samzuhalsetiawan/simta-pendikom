@@ -30,6 +30,7 @@ import {
 import { Badge } from "@/components/base/badge";
 import { Button } from "@/components/base/button";
 import Link from "next/link";
+import ResearchDocumentsWidget from "../_components/student/research-documents-widget";
 import { GradientCard, GradientCardHeader, GradientCardTitle, GradientCardDescription } from "@/components/shared/gradient-card";
 import StudentProgressPipeline from "@/components/shared/student-progress-pipeline";
 import { ApprovalStatusList } from "../_components/shared/approval-status-list";
@@ -722,9 +723,7 @@ export default function DemoStudentDashboardView() {
                                     </div>
                                 </GradientCardHeader>
                                 <div className="p-5">
-                                    <p className="text-sm text-muted-foreground">
-                                        Laksanakan penelitian sesuai dengan proposal yang telah disetujui dan catat perkembangan di sini.
-                                    </p>
+                                    <ResearchDocumentsWidget documents={{}} />
                                 </div>
                             </GradientCard>
                         </div>
