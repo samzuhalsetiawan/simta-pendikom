@@ -17,9 +17,12 @@ import {
     GradientCardTitle,
     GradientCardDescription,
 } from "@/components/shared/gradient-card";
+import { isTesterUser } from "@/lib/constants/tester";
+import { DemoSeminarDetailView } from "@/components/demo/demo-detail-views";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params;
+    if (id.startsWith("demo-")) return { title: "Detail Sidang Skripsi (Tester) | SIMTA Pendikom" };
     const detail = await getPendadaranDetailById(id);
     if (!detail) return { title: "Detail Sidang Skripsi | SIMTA Pendikom" };
     return {
@@ -33,6 +36,10 @@ export default async function SidangSkripsiDetailPage({ params }: { params: Prom
     const session = await auth.api.getSession({
         headers: await headers(),
     });
+
+    if (isTesterUser(session?.user?.username) || id.startsWith("demo-")) {
+        return <DemoSeminarDetailView type="pendadaran" />;
+    }
 
     const detail = await getPendadaranDetailById(id);
     if (!detail) {

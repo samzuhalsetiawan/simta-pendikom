@@ -10,6 +10,8 @@ import {
 } from "@/lib/actions/user-picker";
 import KonsultasiListView from "./konsultasi-list-view";
 import { Metadata } from "next";
+import { isTesterUser } from "@/lib/constants/tester";
+import { DemoKonsultasiListView } from "@/components/demo/demo-list-views";
 
 export const metadata: Metadata = {
     title: "Bimbingan & Konsultasi | SIMTA Pendikom",
@@ -36,6 +38,10 @@ export default async function KonsultasiPage({ searchParams }: KonsultasiPagePro
     const session = await auth.api.getSession({
         headers: await headers(),
     });
+
+    if (isTesterUser(session?.user?.username)) {
+        return <DemoKonsultasiListView />;
+    }
 
     const params = await searchParams;
     const page = Math.max(1, parseInt(params.page || "1", 10) || 1);

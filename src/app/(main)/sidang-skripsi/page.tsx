@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { getPendadaransWithDetails } from "@/lib/dal/seminar";
 import SidangSkripsiListView from "./sidang-skripsi-list-view";
 import { Metadata } from "next";
+import { isTesterUser } from "@/lib/constants/tester";
+import { DemoSeminarListView } from "@/components/demo/demo-list-views";
 
 export const metadata: Metadata = {
     title: "Daftar Sidang Skripsi | SIMTA Pendikom",
@@ -13,6 +15,10 @@ export default async function SidangSkripsiPage() {
     const session = await auth.api.getSession({
         headers: await headers(),
     });
+
+    if (isTesterUser(session?.user?.username)) {
+        return <DemoSeminarListView type="pendadaran" />;
+    }
 
     const proposals = await getPendadaransWithDetails();
 

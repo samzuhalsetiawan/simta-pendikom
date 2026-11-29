@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { getSeminarProposalsWithDetails } from "@/lib/dal/seminar";
 import SeminarProposalListView from "./seminar-proposal-list-view";
 import { Metadata } from "next";
+import { isTesterUser } from "@/lib/constants/tester";
+import { DemoSeminarListView } from "@/components/demo/demo-list-views";
 
 export const metadata: Metadata = {
     title: "Daftar Seminar Proposal | SIMTA Pendikom",
@@ -13,6 +15,10 @@ export default async function SeminarProposalPage() {
     const session = await auth.api.getSession({
         headers: await headers(),
     });
+
+    if (isTesterUser(session?.user?.username)) {
+        return <DemoSeminarListView type="proposal" />;
+    }
 
     const proposals = await getSeminarProposalsWithDetails();
 

@@ -13,9 +13,12 @@ import { Metadata } from "next";
 import { MarkSeminarCompletedButton } from "@/app/(main)/dashboard/_components/student/mark-seminar-completed-button";
 import SeminarQRButton from "@/app/(main)/dashboard/_components/student/seminar-qr-button";
 import SeminarAttendanceWidget from "@/components/seminar/seminar-attendance-widget";
+import { isTesterUser } from "@/lib/constants/tester";
+import { DemoSeminarDetailView } from "@/components/demo/demo-detail-views";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params;
+    if (id.startsWith("demo-")) return { title: "Detail Seminar Hasil (Tester) | SIMTA Pendikom" };
     const detail = await getSeminarHasilDetailById(id);
     if (!detail) return { title: "Detail Seminar Hasil | SIMTA Pendikom" };
     return {
@@ -29,6 +32,10 @@ export default async function SeminarHasilDetailPage({ params }: { params: Promi
     const session = await auth.api.getSession({
         headers: await headers(),
     });
+
+    if (isTesterUser(session?.user?.username) || id.startsWith("demo-")) {
+        return <DemoSeminarDetailView type="hasil" />;
+    }
 
     const detail = await getSeminarHasilDetailById(id);
     if (!detail) {

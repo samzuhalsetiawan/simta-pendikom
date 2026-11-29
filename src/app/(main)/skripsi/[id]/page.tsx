@@ -12,10 +12,16 @@ import { FileText } from "lucide-react"
 import Link from "next/link"
 import { uploadProposalPdf } from "@/lib/actions/proposal"
 import { uploadThesisPdf } from "@/lib/actions/thesis"
+import { isTesterUser } from "@/lib/constants/tester"
+import { DemoSkripsiDetailView } from "@/components/demo/demo-detail-views"
 
 export default async function SkripsiDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     const session = await auth.api.getSession({ headers: await headers() })
+
+    if (isTesterUser(session?.user?.username) || id.startsWith("demo-")) {
+        return <DemoSkripsiDetailView />
+    }
     const thesis = await getThesisDetail(id)
 
     if (!thesis) {

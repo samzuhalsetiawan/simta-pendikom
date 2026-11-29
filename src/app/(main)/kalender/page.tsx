@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { getAllScheduledCalendarEvents } from "@/lib/dal/seminar";
 import KalenderClientView from "./kalender-client-view";
 import { Metadata } from "next";
+import { isTesterUser } from "@/lib/constants/tester";
+import { DemoKalenderView } from "@/components/demo/demo-list-views";
 
 export const metadata: Metadata = {
     title: "Kalender Seminar & Pendadaran | SIMTA Pendikom",
@@ -13,6 +15,10 @@ export default async function KalenderPage() {
     const session = await auth.api.getSession({
         headers: await headers(),
     });
+
+    if (isTesterUser(session?.user?.username)) {
+        return <DemoKalenderView />;
+    }
 
     const events = await getAllScheduledCalendarEvents(session?.user);
 
