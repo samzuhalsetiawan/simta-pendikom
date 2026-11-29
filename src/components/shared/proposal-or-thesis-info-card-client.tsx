@@ -32,6 +32,7 @@ export interface ProposalInfoCardClientProps {
     footerNode?: React.ReactNode;
     isEditable?: boolean;
     variant?: GradientCardVariant;
+    onSaveDemo?: (patch: { title?: string; research_type?: string; research_method?: string }) => void | Promise<void>;
 }
 
 export function ProposalOrThesisInfoCardClient({ 
@@ -39,7 +40,8 @@ export function ProposalOrThesisInfoCardClient({
     type = "proposal",
     footerNode, 
     isEditable = false,
-    variant
+    variant,
+    onSaveDemo
 }: ProposalInfoCardClientProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -76,7 +78,24 @@ export function ProposalOrThesisInfoCardClient({
         setIsSaving(true);
         let res: any = null;
 
-        if (type === "proposal") {
+        if (onSaveDemo) {
+            const patch: { title?: string; research_type?: string; research_method?: string } = {};
+            if (field === 'title') {
+                patch.title = editedTitle;
+                setOptimisticTitle(editedTitle);
+                setIsEditingTitle(false);
+            } else if (field === 'research_type') {
+                patch.research_type = editedType;
+                setOptimisticType(editedType);
+                setIsEditingType(false);
+            } else if (field === 'research_method') {
+                patch.research_method = editedMethod;
+                setOptimisticMethod(editedMethod);
+                setIsEditingMethod(false);
+            }
+            await onSaveDemo(patch);
+            res = { success: true };
+        } else if (type === "proposal") {
             const formData = new FormData();
             if (field === 'title') {
                 formData.append("title", editedTitle);

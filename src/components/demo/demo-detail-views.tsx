@@ -28,6 +28,10 @@ import {
 } from "lucide-react";
 import { toConsultation } from "./demo-adapters";
 import { DemoPdfDownloadButton } from "./demo-pdf-generator";
+import { DocumentDetailLayout } from "@/components/layout/document-detail-layout";
+import { ProposalOrThesisInfoCardClient } from "@/components/shared/proposal-or-thesis-info-card-client";
+import { LecturersInfoCardList, type LecturerDisplayData } from "@/components/shared/lecturers-info-card-list";
+import { SharedPdfPreview } from "@/components/shared/shared-pdf-preview";
 
 // ── Consultation Detail ───────────────────────────────────────────────────────
 
@@ -264,141 +268,158 @@ export function DemoSkripsiDetailView() {
     const demo = useDemo();
     const thesis = demo?.state.thesis;
 
-    const [title, setTitle] = useState(thesis?.title || "");
-    const [researchType, setResearchType] = useState(thesis?.research_type || "");
-    const [researchMethod, setResearchMethod] = useState(thesis?.research_method || "");
-    const [researchLocation, setResearchLocation] = useState(thesis?.research_location || "");
-    const [fileName, setFileName] = useState<string | null>(null);
-
     if (!demo?.isActive || !thesis) return null;
 
+    const { state } = demo;
+    const isProposalStage =
+        thesis.progress === "pengajuan_proposal" || thesis.progress === "seminar_proposal";
     const isProposalEditable =
         thesis.proposal_approval_status === "unrequested" ||
         thesis.proposal_approval_status === "rejected";
 
-    const handleSave = (e: React.FormEvent) => {
-        e.preventDefault();
-        demo.updateThesis({
-            title: title.trim() || thesis.title,
-            research_type: researchType.trim() || thesis.research_type,
-            research_method: researchMethod.trim() || thesis.research_method,
-            research_location: researchLocation.trim() || thesis.research_location,
-        });
-        toast.success("Data proposal/skripsi lokal berhasil diperbarui!");
+    const getStageVariant = (progress: string) => {
+        switch (progress) {
+            case "lulus":
+                return "lulus" as const;
+            case "pendadaran":
+                return "sidang-skripsi" as const;
+            case "seminar_hasil":
+            case "penelitian":
+                return "seminar-hasil" as const;
+            case "seminar_proposal":
+                return "seminar-proposal" as const;
+            case "pengajuan_proposal":
+            default:
+                return "pengajuan-proposal" as const;
+        }
     };
 
-    const handleLocalPdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+    const variant = getStageVariant(thesis.progress);
+    const documentType = isProposalStage ? "proposal" : "thesis";
+    const documentUrl = isProposalStage ? thesis.proposal_url : thesis.thesis_url;
+    const documentTitle = isProposalStage ? "Preview Dokumen Proposal" : "Preview Dokumen Skripsi";
+    const emptyMsg = isProposalStage
+        ? "Belum ada file proposal yang diupload"
+        : "Belum ada file skripsi yang diupload";
+    const isUploadAllowed = isProposalStage ? isProposalEditable : true;
+
+    const handleLocalUpload = async (formData: FormData) => {
+        const file = formData.get("file");
+        if (!(file instanceof File)) {
+            return { error: "File tidak ditemukan" };
+        }
         const objectUrl = URL.createObjectURL(file);
-        setFileName(file.name);
-        if (thesis.progress === "pengajuan_proposal" || thesis.progress === "seminar_proposal") {
+        if (isProposalStage) {
             demo.updateThesis({ proposal_url: objectUrl });
         } else {
             demo.updateThesis({ thesis_url: objectUrl });
         }
-        toast.success(`File "${file.name}" dimuat secara lokal (tanpa upload server).`);
+        return { success: true };
     };
 
+    const lecturers: LecturerDisplayData[] = state.lecturers.map((l) => ({
+        nip: l.nip,
+        name: l.name,
+        image: l.image,
+        roleLabel: l.role === "supervisor" ? `Pembimbing ${l.position}` : `Penguji ${l.position}`,
+        originalData: l,
+    }));
+
     return (
-        <div className="container mx-auto max-w-4xl px-4 sm:px-6 py-8 space-y-6">
-            <Button asChild variant="ghost" size="sm" className="gap-1.5">
-                <Link href="/dashboard">
-                    <ArrowLeft className="h-4 w-4" />
-                    Kembali ke Dashboard
-                </Link>
-            </Button>
-
-            <GradientCard variant="pengajuan-proposal">
-                <GradientCardHeader variant="pengajuan-proposal">
-                    <div className="flex items-start gap-3">
-                        <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                            <FileText className="h-5 w-5" />
+        <DocumentDetailLayout
+            breadcrumbs={[
+                { label: "Skripsi", href: "/skripsi" },
+                { label: thesis.title || (isProposalStage ? "Detail Proposal" : "Detail Skripsi") },
+            ]}
+            title={thesis.title || (isProposalStage ? "Detail Proposal" : "Detail Skripsi")}
+            subtitle={isProposalStage ? "Pengajuan Proposal" : "Skripsi"}
+            leftNode={
+                <>
+                    <GradientCard variant={variant}>
+                        <GradientCardHeader variant={variant}>
+                            <div>
+                                <GradientCardTitle>Informasi Mahasiswa</GradientCardTitle>
+                                <GradientCardDescription>Data mahasiswa pengusul</GradientCardDescription>
+                            </div>
+                        </GradientCardHeader>
+                        <div className="p-5 flex flex-col gap-4">
+                            <div>
+                                <p className="text-sm text-muted-foreground mb-1">Nama</p>
+                                <div className="flex items-center gap-3">
+                                    {state.student_image ? (
+                                        <img
+                                            src={state.student_image}
+                                            alt={state.student_name || "Mahasiswa"}
+                                            className="w-10 h-10 rounded-full object-cover shadow-sm"
+                                        />
+                                    ) : (
+                                        <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shadow-sm">
+                                            {state.student_name ? state.student_name.charAt(0) : "?"}
+                                        </div>
+                                    )}
+                                    <p className="font-medium text-foreground">{state.student_name}</p>
+                                </div>
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">NIM</p>
+                                <p className="font-medium text-foreground">{state.student_nim}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">Angkatan</p>
+                                <p className="font-medium text-foreground">{state.generation_year || "-"}</p>
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">Progress Saat Ini</p>
+                                <div className="mt-1">
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary capitalize">
+                                        {thesis.progress.replace(/_/g, " ")}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <GradientCardTitle>Detail Proposal &amp; Skripsi (Mode Tester)</GradientCardTitle>
-                            <GradientCardDescription>
-                                Perubahan disimpan di sessionStorage browser dan otomatis hilang saat tab ditutup.
-                            </GradientCardDescription>
-                        </div>
-                    </div>
-                </GradientCardHeader>
+                    </GradientCard>
 
-                <form onSubmit={handleSave} className="p-6 space-y-5">
-                    <div className="space-y-2">
-                        <Label htmlFor="demo-title">Judul Proposal / Skripsi</Label>
-                        <Input
-                            id="demo-title"
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            disabled={!isProposalEditable && thesis.progress === "pengajuan_proposal"}
-                        />
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="demo-type">Jenis Penelitian</Label>
-                            <Input
-                                id="demo-type"
-                                value={researchType}
-                                onChange={(e) => setResearchType(e.target.value)}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="demo-method">Metode Penelitian</Label>
-                            <Input
-                                id="demo-method"
-                                value={researchMethod}
-                                onChange={(e) => setResearchMethod(e.target.value)}
-                            />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="demo-location">Lokasi Penelitian</Label>
-                        <Input
-                            id="demo-location"
-                            value={researchLocation}
-                            onChange={(e) => setResearchLocation(e.target.value)}
-                        />
-                    </div>
+                    <ProposalOrThesisInfoCardClient
+                        documentData={{
+                            id: thesis.id,
+                            nim: state.student_nim,
+                            title: thesis.title,
+                            research_type: thesis.research_type,
+                            research_method: thesis.research_method,
+                            updated_at: thesis.updated_at,
+                        }}
+                        type={documentType}
+                        isEditable={isProposalStage ? isProposalEditable : true}
+                        variant={variant}
+                        onSaveDemo={(patch) => demo.updateThesis(patch)}
+                        footerNode={
+                            isProposalStage && thesis.proposal_approval_status === "approved" ? (
+                                <DemoPdfDownloadButton
+                                    type="proposal"
+                                    label="Lihat Surat Persetujuan Proposal"
+                                    variant="outline"
+                                    className="w-full h-10 rounded-xl font-bold text-xs gap-2 border-primary/20 text-primary hover:bg-primary/5 hover:text-primary/90 cursor-pointer"
+                                />
+                            ) : undefined
+                        }
+                    />
 
-                    <div className="space-y-2 pt-2 border-t">
-                        <Label htmlFor="demo-pdf">Upload Draf PDF Lokal (Simulasi)</Label>
-                        <div className="flex items-center gap-3 flex-wrap">
-                            <label
-                                htmlFor="demo-pdf"
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border bg-card hover:bg-muted cursor-pointer text-xs font-semibold"
-                            >
-                                <Upload className="h-4 w-4 text-primary" />
-                                Pilih File PDF Lokal
-                            </label>
-                            <input
-                                id="demo-pdf"
-                                type="file"
-                                accept="application/pdf"
-                                className="hidden"
-                                onChange={handleLocalPdfChange}
-                            />
-                            <span className="text-xs text-muted-foreground">
-                                {fileName || thesis.proposal_url || "Belum ada file"}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="flex justify-end pt-2">
-                        <Button type="submit" className="gap-2">
-                            <Save className="h-4 w-4" />
-                            Simpan Perubahan Lokal
-                        </Button>
-                    </div>
-                </form>
-
-                {/* Tombol unduh surat persetujuan proposal — muncul setelah disetujui */}
-                {thesis.proposal_approval_status === "approved" && (
-                    <div className="flex justify-end px-6 pb-6">
-                        <DemoPdfDownloadButton type="proposal" />
-                    </div>
-                )}
-            </GradientCard>
-        </div>
+                    <LecturersInfoCardList lecturers={lecturers} variant={variant} hideIcon={true} />
+                </>
+            }
+            rightNode={
+                <SharedPdfPreview
+                    title={documentTitle}
+                    url={documentUrl}
+                    isUploadable={isUploadAllowed}
+                    uploadAction={handleLocalUpload}
+                    thesisId={thesis.id}
+                    isOwner={true}
+                    emptyMessage={emptyMsg}
+                    variant={variant}
+                    subtitle={documentUrl ? "Terakhir diupload" : undefined}
+                />
+            }
+        />
     );
 }
