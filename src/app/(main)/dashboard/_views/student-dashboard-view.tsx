@@ -58,6 +58,8 @@ import SeminarQRButton from "../_components/student/seminar-qr-button";
 import { MarkSeminarCompletedButton } from "../_components/student/mark-seminar-completed-button";
 import ResearchDocumentsWidget from "../_components/student/research-documents-widget";
 import { SidangSkripsiMiniStepper } from "../_components/student/sidang-skripsi-mini-stepper";
+import { isTesterUser } from "@/lib/constants/tester";
+import DemoStudentDashboardView from "./demo-student-dashboard-view";
 
 
 
@@ -69,6 +71,10 @@ export default async function StudentDashboard() {
     if (!session) redirect("/login");
     const roles = JSON.parse(session.user.role || "[]") as string[];
     if (!roles.includes("student")) redirect("/");
+
+    if (isTesterUser(session.user.username)) {
+        return <DemoStudentDashboardView />;
+    }
 
     const [
         { thesis, lecturers },

@@ -58,7 +58,8 @@ export type SeminarStatus =
     | "pending_approval"
     | "approved"
     | "pass"
-    | "fail";
+    | "fail"
+    | "rejected";
 
 export type ConsultationStatus =
     | "requested"
@@ -175,9 +176,9 @@ function buildInitialState(nim: string, name: string, image: string | null): Dem
             research_method: "ADDIE Model",
             research_location: "SMA Negeri 1 Samarinda",
             progress: "pengajuan_proposal",
-            proposal_url: null,
+            proposal_url: "/demo/draf-proposal.pdf",
             proposal_approval_status: "unrequested",
-            thesis_url: null,
+            thesis_url: "/demo/draf-skripsi.pdf",
             proposal_approvals: [],
             proposal_requested_at: null,
             created_at: now,

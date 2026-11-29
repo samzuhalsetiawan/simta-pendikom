@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 interface GraduationChecklistProps {
     checklists: { item_id: string, is_checked: boolean }[];
+    onToggle?: (itemId: string, newCheckedState: boolean) => Promise<void> | void;
 }
 
 const REQUIREMENTS = [
@@ -21,10 +22,14 @@ const REQUIREMENTS = [
     { id: "toefl", title: "9. Test TOEFL/MUEPT" },
 ];
 
-export function GraduationChecklist({ checklists }: GraduationChecklistProps) {
+export function GraduationChecklist({ checklists, onToggle }: GraduationChecklistProps) {
     const handleToggle = async (itemId: string, newCheckedState: boolean) => {
         try {
-            await toggleChecklistAction(itemId, newCheckedState);
+            if (onToggle) {
+                await onToggle(itemId, newCheckedState);
+            } else {
+                await toggleChecklistAction(itemId, newCheckedState);
+            }
             toast.success("Status checklist berhasil diperbarui");
         } catch (error: any) {
             toast.error(error.message || "Gagal memperbarui status checklist");
