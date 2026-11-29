@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { username } from "better-auth/plugins";
-import { Pool } from "pg";
+import { Pool } from "@neondatabase/serverless";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY || "re_dummy");
@@ -11,7 +11,8 @@ export const auth = betterAuth({
         "http://10.32.180.24:3000",
         "http://10.32.178.6:3000",
         "https://*.trycloudflare.com",
-        "https://simta-pendikom.vercel.app"
+        "https://simta-pendikom.vercel.app",
+        "https://*.vercel.app"
     ],
     database: new Pool({
         connectionString: process.env.DATABASE_URL,
