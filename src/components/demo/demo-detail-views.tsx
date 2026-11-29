@@ -6,6 +6,7 @@ import { useDemo } from "@/components/provider/demo-provider";
 import { ConsultationDetailView } from "@/app/(main)/konsultasi/[id]/_components/consultation-detail-view";
 import { ApprovalStatusList } from "@/app/(main)/dashboard/_components/shared/approval-status-list";
 import { GradientCard, GradientCardHeader, GradientCardTitle, GradientCardDescription } from "@/components/shared/gradient-card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/base/avatar";
 import { Badge } from "@/components/base/badge";
 import { Button } from "@/components/base/button";
 import { Input } from "@/components/base/input";
@@ -14,13 +15,17 @@ import { getGradeFromScore } from "@/lib/utils/scoring";
 import { toast } from "sonner";
 import {
     ArrowLeft,
+    ArrowRight,
     BookOpen,
     Calendar,
     CheckCircle2,
+    ChevronRight,
     Clock,
     FileText,
+    Home,
     MapPin,
     Save,
+    Search,
     Star,
     Upload,
     User,
@@ -95,6 +100,20 @@ export function DemoSeminarDetailView({
             ? "Seminar Hasil"
             : "Sidang Skripsi";
 
+    const listHref =
+        type === "proposal"
+            ? "/seminar-proposal"
+            : type === "hasil"
+            ? "/seminar-hasil"
+            : "/sidang-skripsi";
+
+    const approvalHref =
+        type === "proposal"
+            ? `/persetujuan-seminar-proposal/${seminar?.id}`
+            : type === "hasil"
+            ? `/persetujuan-seminar-hasil/${seminar?.id}`
+            : `/persetujuan-sidang-skripsi/${seminar?.id}`;
+
     if (!seminar) {
         return (
             <div className="container mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
@@ -109,155 +128,345 @@ export function DemoSeminarDetailView({
         );
     }
 
-    const grade = seminar.score !== null ? getGradeFromScore(seminar.score) : null;
+    const formatDateTime = (isoString: string | null) => {
+        if (!isoString) return "Belum dijadwalkan";
+        const d = new Date(isoString);
+        return new Intl.DateTimeFormat("id-ID", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZoneName: "short",
+        }).format(d);
+    };
+
+    const grade = seminar.score !== null && seminar.score !== undefined ? getGradeFromScore(seminar.score) : null;
 
     return (
-        <div className="container mx-auto max-w-5xl px-4 sm:px-6 py-8 space-y-6">
-            <div className="flex items-center justify-between gap-4">
-                <Button asChild variant="ghost" size="sm" className="gap-1.5">
-                    <Link href="/dashboard">
-                        <ArrowLeft className="h-4 w-4" />
-                        Kembali ke Dashboard
+        <div className="min-h-screen bg-background text-foreground transition-colors duration-500">
+            <main className="container mx-auto max-w-5xl px-4 py-6 sm:px-8 space-y-6">
+                {/* Header & Breadcrumbs */}
+                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <Link href="/" className="flex items-center gap-1 hover:text-foreground transition-colors">
+                        <Home className="h-3.5 w-3.5" />
+                        <span>Home</span>
                     </Link>
-                </Button>
-                <Badge variant="outline" className="uppercase tracking-wider text-xs font-bold">
-                    {seminar.status.replace(/_/g, " ")}
-                </Badge>
-            </div>
+                    <ChevronRight className="h-3.5 w-3.5 opacity-40" />
+                    <Link href={listHref} className="hover:text-foreground transition-colors">
+                        <span>{titleLabel}</span>
+                    </Link>
+                    <ChevronRight className="h-3.5 w-3.5 opacity-40" />
+                    <span className="text-foreground font-bold truncate max-w-[400px]">
+                        {state.thesis.title || "Judul Belum Ditentukan"}
+                    </span>
+                </div>
 
-            <GradientCard variant={type === "proposal" ? "seminar-proposal" : type === "hasil" ? "seminar-hasil" : "sidang-skripsi"}>
-                <GradientCardHeader variant={type === "proposal" ? "seminar-proposal" : type === "hasil" ? "seminar-hasil" : "sidang-skripsi"}>
-                    <div className="flex items-start gap-3">
-                        <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                            <FileText className="h-5 w-5" />
-                        </div>
-                        <div>
-                            <GradientCardTitle>Detail {titleLabel}</GradientCardTitle>
-                            <GradientCardDescription>
-                                Informasi pelaksanaan dan status persetujuan (Mode Tester)
-                            </GradientCardDescription>
-                        </div>
-                    </div>
-                </GradientCardHeader>
-
-                <div className="p-6 space-y-6">
-                    <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-sm font-bold">
-                            <User className="h-4 w-4 text-muted-foreground" />
-                            <span>{state.student_name}</span>
-                            <span className="text-muted-foreground font-normal">({state.student_nim})</span>
-                        </div>
-                        <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                            <BookOpen className="h-4 w-4 shrink-0 mt-0.5" />
-                            <span>{state.thesis.title || "Judul belum ditentukan"}</span>
-                        </div>
-                    </div>
-
-                    {seminar.scheduled_date && (
-                        <div className="p-4 rounded-xl bg-primary/5 border border-primary/15 grid sm:grid-cols-3 gap-3 text-xs">
-                            <div className="flex items-center gap-2">
-                                <Calendar className="h-4 w-4 text-primary shrink-0" />
-                                <span className="font-semibold">
-                                    {new Date(seminar.scheduled_date).toLocaleDateString("id-ID", {
-                                        weekday: "long",
-                                        day: "numeric",
-                                        month: "long",
-                                        year: "numeric",
-                                    })}
-                                </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Clock className="h-4 w-4 text-amber-500 shrink-0" />
-                                <span>
-                                    {new Date(seminar.scheduled_date).toLocaleTimeString("id-ID", {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                    })}{" "}
-                                    WITA
-                                </span>
-                            </div>
-                            {seminar.venue && (
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                    <MapPin className="h-4 w-4 text-rose-500 shrink-0" />
-                                    <span>{seminar.venue}</span>
+                {/* Top Section: Proposal/Seminar Info & Skor Keseluruhan */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+                    {/* Left Card (2 Spans): Info Mahasiswa & Judul */}
+                    <GradientCard className="md:col-span-2 h-full">
+                        <GradientCardHeader>
+                            <div className="flex items-start gap-3">
+                                <div className="p-1.5 bg-primary/10 rounded-xl shrink-0 mt-0.5">
+                                    <BookOpen className="h-4 w-4 text-primary" />
                                 </div>
-                            )}
-                        </div>
-                    )}
-
-                    {seminar.score !== null && (
-                        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-semibold text-sm">
-                                <Star className="h-4 w-4" />
-                                <span>Nilai Akhir {titleLabel}</span>
+                                <div>
+                                    <GradientCardTitle>
+                                        Informasi {type === "proposal" ? "Proposal" : type === "hasil" ? "Skripsi" : "Skripsi"}
+                                    </GradientCardTitle>
+                                    <GradientCardDescription>
+                                        Detail mahasiswa dan judul {type === "proposal" ? "proposal skripsi" : "skripsi"}.
+                                    </GradientCardDescription>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
-                                    {seminar.score}
-                                </span>
-                                {grade && (
-                                    <Badge className="bg-emerald-600 text-white">Grade {grade}</Badge>
-                                )}
-                            </div>
-                        </div>
-                    )}
+                        </GradientCardHeader>
+                        <div className="p-6 sm:p-8 flex flex-col justify-between space-y-6 flex-1">
+                            <div className="flex flex-col sm:flex-row gap-6 items-start">
+                                {/* Student Photo */}
+                                <Avatar className="h-32 w-32 sm:h-36 sm:w-36 rounded-2xl shrink-0 border border-border/50 shadow-sm">
+                                    <AvatarImage src={state.student_image || "/default_user_photo.png"} className="object-cover rounded-2xl" />
+                                    <AvatarFallback className="bg-primary/10 text-4xl font-extrabold text-primary rounded-2xl">
+                                        {state.student_name?.[0] || "?"}
+                                    </AvatarFallback>
+                                </Avatar>
 
-                    {seminar.approvals.length > 0 && (
-                        <div className="space-y-2">
-                            <h3 className="text-sm font-bold flex items-center gap-2">
-                                <CheckCircle2 className="h-4 w-4 text-primary" />
-                                Status Persetujuan
-                            </h3>
-                            <ApprovalStatusList
-                                approvals={seminar.approvals}
-                                includeStaffNode={true}
-                                staffStatus={
-                                    seminar.status === "pending_schedule"
-                                        ? "pending"
-                                        : ["approved", "pass", "fail"].includes(seminar.status)
-                                        ? "approved"
-                                        : "scheduled"
-                                }
-                            />
-                        </div>
-                    )}
+                                {/* Details */}
+                                <div className="space-y-2 min-w-0 flex-1">
+                                    <h1 className="text-xl sm:text-2xl font-heading font-bold text-foreground leading-snug">
+                                        {state.thesis.title || "Judul Belum Ditentukan"}
+                                    </h1>
 
-                    {/* Tombol unduh surat persetujuan — muncul setelah semua dosen menyetujui */}
-                    {(seminar.status === "approved" ||
-                        seminar.status === "pass" ||
-                        seminar.status === "fail") && (
-                        <div className="flex justify-end">
-                            <DemoPdfDownloadButton
-                                type={
-                                    type === "proposal"
-                                        ? "sempro"
-                                        : type === "hasil"
-                                        ? "semhas"
-                                        : "pendadaran"
-                                }
-                                variant="outline"
-                            />
-                        </div>
-                    )}
-
-                    <div className="space-y-2">
-                        <h3 className="text-sm font-bold flex items-center gap-2">
-                            <Users className="h-4 w-4 text-primary" />
-                            Dosen Pembimbing &amp; Penguji
-                        </h3>
-                        <div className="grid sm:grid-cols-3 gap-3">
-                            {state.lecturers.map((l) => (
-                                <div key={l.nip} className="p-3 rounded-xl border bg-card text-xs space-y-1">
-                                    <p className="font-bold truncate">{l.name}</p>
-                                    <p className="text-muted-foreground capitalize">
-                                        {l.role === "supervisor" ? `Pembimbing ${l.position}` : `Penguji ${l.position}`}
+                                    <p className="text-sm font-medium text-muted-foreground pt-1">
+                                        oleh <span className="font-bold text-foreground">{state.student_name}</span>
+                                    </p>
+                                    <p className="text-xs text-muted-foreground font-mono">
+                                        NIM. {state.student_nim}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Angkatan {state.generation_year || "2023"}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground pt-1">
+                                        Pendidikan Komputer<br />
+                                        Fakultas Keguruan dan Ilmu Pendidikan<br />
+                                        Universitas Mulawarman
                                     </p>
                                 </div>
-                            ))}
+                            </div>
                         </div>
-                    </div>
+                    </GradientCard>
+
+                    {/* Right Card (1 Span): Skor Keseluruhan */}
+                    <GradientCard className="md:col-span-1 h-full">
+                        <GradientCardHeader>
+                            <div className="flex items-start gap-3">
+                                <div className="p-1.5 bg-primary/10 rounded-xl shrink-0 mt-0.5">
+                                    <Star className="h-4 w-4 text-primary" />
+                                </div>
+                                <div>
+                                    <GradientCardTitle>Penilaian</GradientCardTitle>
+                                    <GradientCardDescription>Skor keseluruhan seminar.</GradientCardDescription>
+                                </div>
+                            </div>
+                        </GradientCardHeader>
+                        <div className="p-6 sm:p-8 flex flex-col justify-center items-center text-center space-y-6 flex-1">
+                            <div className="space-y-4 my-auto w-full">
+                                <span className="text-sm font-bold text-muted-foreground tracking-wide">
+                                    Skor Keseluruhan
+                                </span>
+                                <div className="text-6xl sm:text-7xl font-extrabold tracking-tight py-2 flex flex-col items-center justify-center gap-3">
+                                    {grade ? (
+                                        <span className="text-primary">{grade}</span>
+                                    ) : (
+                                        <span className="text-muted-foreground">-</span>
+                                    )}
+
+                                    <div className="flex flex-wrap justify-center items-center gap-2 mt-1">
+                                        {seminar.score !== null && seminar.score !== undefined && (
+                                            <div className="text-xs font-medium px-4 py-1.5 rounded-full border border-border/80 bg-background shadow-sm text-muted-foreground tracking-wide">
+                                                Skor Nominal: {seminar.score}
+                                            </div>
+                                        )}
+                                        {seminar.status === "pass" ? (
+                                            <div className="text-xs font-medium px-4 py-1.5 rounded-full border border-emerald-500/40 bg-background shadow-sm text-emerald-600 dark:text-emerald-400 tracking-wide">
+                                                Lulus
+                                            </div>
+                                        ) : seminar.status === "fail" ? (
+                                            <div className="text-xs font-medium px-4 py-1.5 rounded-full border border-rose-500/40 bg-background shadow-sm text-rose-600 dark:text-rose-400 tracking-wide">
+                                                Gagal
+                                            </div>
+                                        ) : (
+                                            <div className="text-xs font-medium px-4 py-1.5 rounded-full border border-muted-foreground/30 bg-background shadow-sm text-muted-foreground tracking-wide">
+                                                Belum Selesai
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </GradientCard>
                 </div>
-            </GradientCard>
+
+                {/* Middle Section: Lihat Detail, Tempat & Waktu, dan Penilaian Dosen */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                    {/* Left Column */}
+                    <div className="space-y-6">
+                        {/* Aksi Cepat / Lihat Detail */}
+                        <GradientCard>
+                            <GradientCardHeader>
+                                <div className="flex items-start gap-3">
+                                    <div className="p-1.5 bg-primary/10 rounded-xl shrink-0 mt-0.5">
+                                        <Search className="h-4 w-4 text-primary" />
+                                    </div>
+                                    <div>
+                                        <GradientCardTitle>Lihat Detail</GradientCardTitle>
+                                        <GradientCardDescription>Tautan cepat informasi seminar.</GradientCardDescription>
+                                    </div>
+                                </div>
+                            </GradientCardHeader>
+                            <div className="p-5 grid gap-3">
+                                {/* 1. Proposal / Skripsi */}
+                                <Link href={`/skripsi/${state.thesis.id}`} className="block outline-none group">
+                                    <div className="w-full h-12 flex items-center gap-3 px-3 bg-muted/30 hover:bg-muted text-foreground border border-border/50 shadow-sm rounded-xl transition-all cursor-pointer">
+                                        <div className="p-1.5 rounded-lg group-hover:scale-110 transition-transform bg-primary/10 text-primary">
+                                            <BookOpen className="h-4 w-4" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <span className="text-xs font-bold block truncate">
+                                                {type === "proposal" ? "Proposal" : "Skripsi"}
+                                            </span>
+                                        </div>
+                                        <ArrowRight className="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0" />
+                                    </div>
+                                </Link>
+
+                                {/* 2. Surat Persetujuan */}
+                                {(seminar.status === "approved" || seminar.status === "pass" || seminar.status === "fail") && (
+                                    <Link href={approvalHref} className="block outline-none group">
+                                        <div className="w-full h-12 flex items-center gap-3 px-3 bg-muted/30 hover:bg-muted text-foreground border border-border/50 shadow-sm rounded-xl transition-all cursor-pointer">
+                                            <div className="p-1.5 rounded-lg group-hover:scale-110 transition-transform bg-amber-500/10 text-amber-500">
+                                                <FileText className="h-4 w-4" />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <span className="text-xs font-bold block truncate">
+                                                    Surat Persetujuan {titleLabel}
+                                                </span>
+                                            </div>
+                                            <ArrowRight className="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 group-hover:text-amber-500 group-hover:translate-x-1 transition-all shrink-0" />
+                                        </div>
+                                    </Link>
+                                )}
+
+                                {/* 3. Profile Mahasiswa */}
+                                <Link href={`/mahasiswa/${state.student_nim}`} className="block outline-none group">
+                                    <div className="w-full h-12 flex items-center gap-3 px-3 bg-muted/30 hover:bg-muted text-foreground border border-border/50 shadow-sm rounded-xl transition-all cursor-pointer">
+                                        <div className="p-1.5 rounded-lg group-hover:scale-110 transition-transform bg-blue-500/10 text-blue-500">
+                                            <User className="h-4 w-4" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <span className="text-xs font-bold block truncate">Profile Mahasiswa</span>
+                                        </div>
+                                        <ArrowRight className="h-3.5 w-3.5 opacity-50 group-hover:opacity-100 group-hover:text-blue-500 group-hover:translate-x-1 transition-all shrink-0" />
+                                    </div>
+                                </Link>
+                            </div>
+                        </GradientCard>
+
+                        {/* Tempat dan Waktu Pelaksanaan */}
+                        <GradientCard>
+                            <GradientCardHeader>
+                                <div className="flex items-start gap-3">
+                                    <div className="p-1.5 bg-primary/10 rounded-xl shrink-0 mt-0.5">
+                                        <MapPin className="h-4 w-4 text-primary" />
+                                    </div>
+                                    <div>
+                                        <GradientCardTitle>Tempat & Waktu</GradientCardTitle>
+                                        <GradientCardDescription>Jadwal pelaksanaan {titleLabel.toLowerCase()}.</GradientCardDescription>
+                                    </div>
+                                </div>
+                            </GradientCardHeader>
+                            <div className="p-5 space-y-5">
+                                <div className="space-y-4">
+                                    <div className="flex items-start gap-3.5">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                            <Clock className="h-5 w-5" />
+                                        </div>
+                                        <div>
+                                            <span className="text-xs font-medium text-muted-foreground">Waktu Pelaksanaan</span>
+                                            <p className="mt-0.5 text-sm font-bold text-foreground">
+                                                {formatDateTime(seminar.scheduled_date)}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-3.5">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500">
+                                            <MapPin className="h-5 w-5" />
+                                        </div>
+                                        <div>
+                                            <span className="text-xs font-medium text-muted-foreground">Ruangan / Tempat</span>
+                                            <p className="mt-0.5 text-sm font-bold text-foreground">
+                                                {seminar.venue || "Belum ditentukan / Daring"}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {seminar.rejection_reason && (
+                                    <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 text-xs text-rose-600 dark:text-rose-400 mt-4">
+                                        <strong className="font-bold">Catatan / Alasan Penolakan:</strong> {seminar.rejection_reason}
+                                    </div>
+                                )}
+                            </div>
+                        </GradientCard>
+                    </div>
+
+                    {/* Right Column: Penilaian Dosen */}
+                    <GradientCard className="h-full">
+                        <GradientCardHeader>
+                            <div className="flex items-start gap-3">
+                                <div className="p-1.5 bg-primary/10 rounded-xl shrink-0 mt-0.5">
+                                    <FileText className="h-4 w-4 text-primary" />
+                                </div>
+                                <div>
+                                    <GradientCardTitle>Penilaian Dosen</GradientCardTitle>
+                                    <GradientCardDescription>Rekapitulasi nilai dari dosen pembimbing dan penguji.</GradientCardDescription>
+                                </div>
+                            </div>
+                        </GradientCardHeader>
+                        <div className="p-5 space-y-4 divide-y divide-border/30">
+                            {state.lecturers.map((lec) => {
+                                const hasScore = (seminar.status === "pass" || seminar.status === "fail") && seminar.score !== null && seminar.score !== undefined;
+                                return (
+                                    <div key={lec.nip} className="pt-4 pb-1 first:pt-1 flex items-start justify-between gap-3">
+                                        <div className="flex gap-3.5 min-w-0 items-center">
+                                            <Avatar className="h-10 w-10 border border-border/60 shadow-sm shrink-0">
+                                                <AvatarImage src={lec.image || ""} alt={lec.name} className="object-cover" />
+                                                <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold">
+                                                    {lec.name.charAt(0)}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="space-y-1 min-w-0">
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                                    {lec.role === "supervisor" ? `Pembimbing ${lec.position}` : `Penguji ${lec.position}`}
+                                                </span>
+                                                <p className="text-xs font-bold text-foreground truncate">{lec.name}</p>
+                                                <p className="text-[11px] font-mono text-muted-foreground">{lec.nip}</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="shrink-0 flex flex-col items-end justify-center h-10 gap-1">
+                                            {hasScore && grade ? (
+                                                <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-1">
+                                                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                                        Nilai: {seminar.score}
+                                                    </span>
+                                                    <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 border-l border-emerald-500/30 pl-2">
+                                                        {grade}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-1.5 bg-muted/50 rounded-lg px-2.5 py-1">
+                                                    <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                                                    <span className="text-muted-foreground font-bold text-xs">Belum Menilai</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </GradientCard>
+                </div>
+
+                {/* Bottom Section: Penonton Seminar */}
+                <GradientCard>
+                    <GradientCardHeader>
+                        <div className="flex items-center justify-between w-full">
+                            <div className="flex items-start gap-3">
+                                <div className="p-1.5 bg-primary/10 rounded-xl shrink-0 mt-0.5">
+                                    <Users className="h-4 w-4 text-primary" />
+                                </div>
+                                <div>
+                                    <GradientCardTitle>Penonton Seminar</GradientCardTitle>
+                                    <GradientCardDescription>Daftar mahasiswa yang hadir.</GradientCardDescription>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap justify-end">
+                                <Badge variant="outline" className="bg-primary/10 text-primary border-transparent font-bold">
+                                    {seminar.spectators_count || 0} Hadir / Terdaftar
+                                </Badge>
+                            </div>
+                        </div>
+                    </GradientCardHeader>
+                    <div className="p-5 space-y-5">
+                        <p className="text-xs text-muted-foreground py-4 text-center bg-muted/20 rounded-xl border border-dashed border-border/50">
+                            Belum ada penonton yang terdaftar untuk {titleLabel.toLowerCase()} ini.
+                        </p>
+                    </div>
+                </GradientCard>
+            </main>
         </div>
     );
 }
