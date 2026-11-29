@@ -150,6 +150,7 @@ type DemoContextValue = {
         lecturer_role: "supervisor" | "examiner";
         student_notes: string | null;
     }) => void;
+    updateConsultationNotes: (id: string, student_notes: string) => void;
     // Seminar
     requestSeminar: (type: "sempro" | "semhas" | "pendadaran", documentUrl?: string) => void;
     // Graduation checklist
@@ -668,6 +669,15 @@ export function DemoProvider({ children, isTester, user }: DemoProviderProps) {
         }));
     }, []);
 
+    const updateConsultationNotes = useCallback((id: string, student_notes: string) => {
+        setState((prev) => ({
+            ...prev,
+            consultations: prev.consultations.map((c) =>
+                c.id === id ? { ...c, student_notes } : c
+            ),
+        }));
+    }, []);
+
     const resetDemo = useCallback(() => {
         clearStorage();
         const fresh = buildInitialState(user.username, user.name, user.image);
@@ -684,6 +694,7 @@ export function DemoProvider({ children, isTester, user }: DemoProviderProps) {
         requestProposalApproval,
         cancelProposalApproval,
         addConsultation,
+        updateConsultationNotes,
         requestSeminar,
         toggleChecklist,
         resetDemo,

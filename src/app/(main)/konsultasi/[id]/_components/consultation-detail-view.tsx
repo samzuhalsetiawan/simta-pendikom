@@ -55,6 +55,8 @@ interface Props {
     currentUserRole: "student" | "lecturer" | "guest"
     isOwnerStudent: boolean
     isOwnerLecturer?: boolean
+    onSaveStudentNotes?: (notes: string) => void | Promise<void>
+    onGetQrToken?: () => Promise<string | null>
 }
 
 const STATUS_CONFIG: Record<string, { icon: typeof CheckCircle; color: string; label: string; bg: string }> = {
@@ -67,7 +69,7 @@ const STATUS_CONFIG: Record<string, { icon: typeof CheckCircle; color: string; l
     missed: { icon: XCircle, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-100 dark:bg-red-950/30', label: 'Tidak Hadir' },
 }
 
-export function ConsultationDetailView({ consultation, currentUserRole, isOwnerStudent, isOwnerLecturer = false }: Props) {
+export function ConsultationDetailView({ consultation, currentUserRole, isOwnerStudent, isOwnerLecturer = false, onSaveStudentNotes, onGetQrToken }: Props) {
     const router = useRouter()
     
     const config = STATUS_CONFIG[consultation.status] || STATUS_CONFIG.requested
@@ -118,9 +120,11 @@ export function ConsultationDetailView({ consultation, currentUserRole, isOwnerS
         if (!qrToken) {
             setLoading(true)
             try {
-                const res = await getOrCreateConsultationQrToken(consultation.id)
-                if (res.token) {
-                    setQrToken(res.token)
+                const token = onGetQrToken
+                    ? await onGetQrToken()
+                    : (await getOrCreateConsultationQrToken(consultation.id)).token
+                if (token) {
+                    setQrToken(token)
                     setIsQrModalOpen(true)
                 } else {
                     toast.error("Gagal memuat QR Code.")
@@ -169,7 +173,11 @@ export function ConsultationDetailView({ consultation, currentUserRole, isOwnerS
     const handleSaveStudentNotes = async () => {
         setSavingStudentNotes(true)
         try {
-            await updateStudentNotes(consultation.id, studentNotes)
+            if (onSaveStudentNotes) {
+                await onSaveStudentNotes(studentNotes)
+            } else {
+                await updateStudentNotes(consultation.id, studentNotes)
+            }
             toast.success("Catatan konsultasi berhasil disimpan")
         } catch (e: any) {
             toast.error("Gagal menyimpan catatan")

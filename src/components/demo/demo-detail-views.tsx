@@ -58,6 +58,8 @@ export function DemoConsultationDetailView({ id }: { id: string }) {
                     currentUserRole="student"
                     isOwnerStudent={true}
                     isOwnerLecturer={false}
+                    onSaveStudentNotes={(notes) => demo.updateConsultationNotes(found.id, notes)}
+                    onGetQrToken={async () => `demo-qr-${found.id}`}
                 />
             </main>
         </div>
