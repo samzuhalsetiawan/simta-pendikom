@@ -44,6 +44,7 @@ import DashboardSidebar from "../_components/shared/dashboard-sidebar";
 import { SidangSkripsiMiniStepper } from "../_components/student/sidang-skripsi-mini-stepper";
 import { MIN_SEMINAR_ATTENDANCE } from "@/lib/constants/thesis";
 import { type DemoSeminar, type DemoConsultation } from "@/components/provider/demo-provider";
+import { DemoPdfDownloadButton } from "@/components/demo/demo-pdf-generator";
 
 // ── Demo-aware action components ─────────────────────────────────────────────
 
@@ -560,6 +561,12 @@ export default function DemoStudentDashboardView() {
                                             <CheckCircle2 className="h-4 w-4" />
                                             Proposal Telah Disetujui
                                         </Button>
+                                        <DemoPdfDownloadButton
+                                            type="proposal"
+                                            label="Unduh Surat Persetujuan Proposal"
+                                            variant="outline"
+                                            className="w-full"
+                                        />
                                     </div>
                                 ) : (
                                     <DemoRequestProposalApprovalButton

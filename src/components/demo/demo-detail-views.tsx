@@ -27,6 +27,7 @@ import {
     Users,
 } from "lucide-react";
 import { toConsultation } from "./demo-adapters";
+import { DemoPdfDownloadButton } from "./demo-pdf-generator";
 
 // ── Consultation Detail ───────────────────────────────────────────────────────
 
@@ -215,6 +216,24 @@ export function DemoSeminarDetailView({
                         </div>
                     )}
 
+                    {/* Tombol unduh surat persetujuan — muncul setelah semua dosen menyetujui */}
+                    {(seminar.status === "approved" ||
+                        seminar.status === "pass" ||
+                        seminar.status === "fail") && (
+                        <div className="flex justify-end">
+                            <DemoPdfDownloadButton
+                                type={
+                                    type === "proposal"
+                                        ? "sempro"
+                                        : type === "hasil"
+                                        ? "semhas"
+                                        : "pendadaran"
+                                }
+                                variant="outline"
+                            />
+                        </div>
+                    )}
+
                     <div className="space-y-2">
                         <h3 className="text-sm font-bold flex items-center gap-2">
                             <Users className="h-4 w-4 text-primary" />
@@ -370,6 +389,13 @@ export function DemoSkripsiDetailView() {
                         </Button>
                     </div>
                 </form>
+
+                {/* Tombol unduh surat persetujuan proposal — muncul setelah disetujui */}
+                {thesis.proposal_approval_status === "approved" && (
+                    <div className="flex justify-end px-6 pb-6">
+                        <DemoPdfDownloadButton type="proposal" />
+                    </div>
+                )}
             </GradientCard>
         </div>
     );
