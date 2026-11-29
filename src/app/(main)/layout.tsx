@@ -5,6 +5,8 @@ import { Footer } from "@/components/footer";
 import { DemoProvider } from "@/components/provider/demo-provider";
 import { TesterModeBanner } from "@/components/provider/tester-mode-banner";
 import { isTesterUser } from "@/lib/constants/tester";
+import type { DemoLecturer } from "@/lib/constants/tester";
+import type { DemoThesis } from "@/components/provider/demo-provider";
 
 export default async function MainLayout({
   children,
@@ -43,8 +45,62 @@ export default async function MainLayout({
       }
     : { username: "", name: "", image: null };
 
+  // ── Tester Mode: fetch real DB data as initial seed ────────────────────────
+  let initialThesis: Partial<DemoThesis> | null = null;
+  let initialLecturers: DemoLecturer[] | null = null;
+  let generationYear: string | undefined = undefined;
+
+  if (isTester && session?.user?.username) {
+    try {
+      const nim = session.user.username;
+      const { getStudentProposal } = await import("@/lib/dal/proposal");
+      const proposal = await getStudentProposal(nim);
+
+      if (proposal) {
+        initialThesis = {
+          id: proposal.id,
+          title: proposal.title ?? null,
+          research_type: proposal.research_type ?? null,
+          research_method: proposal.research_method ?? null,
+          research_location: null,
+          progress: (proposal.progress as DemoThesis["progress"]) ?? "pengajuan_proposal",
+          proposal_url: proposal.proposal_url ?? "/demo/draf-proposal.pdf",
+          proposal_approval_status:
+            (proposal.approval_status as DemoThesis["proposal_approval_status"]) ?? "unrequested",
+          thesis_url: null,
+          proposal_approvals: [],
+          proposal_requested_at: null,
+          created_at: proposal.created_at ? new Date(proposal.created_at).toISOString() : new Date().toISOString(),
+          updated_at: proposal.updated_at ? new Date(proposal.updated_at).toISOString() : new Date().toISOString(),
+        };
+
+        // Fetch lecturers using thesis id
+        const { getLecturersInfoCardData } = await import("@/lib/dal/thesis");
+        const lecturerRows = await getLecturersInfoCardData(proposal.id);
+        initialLecturers = lecturerRows.map((l) => ({
+          nip: l.nip,
+          name: l.name,
+          image: l.image ?? null,
+          role: (l.originalData?.role as "supervisor" | "examiner") ?? "supervisor",
+          position: (l.originalData?.position as number) ?? 1,
+        }));
+      }
+
+      // Derive generation_year dari NIM (format: 2305176001 → 23 → 2023)
+      generationYear = "20" + nim.slice(0, 2);
+    } catch (err) {
+      console.error("[layout] Failed to fetch tester initial data:", err);
+    }
+  }
+
   return (
-    <DemoProvider isTester={isTester} user={demoUser}>
+    <DemoProvider
+      isTester={isTester}
+      user={demoUser}
+      initialThesis={initialThesis}
+      initialLecturers={initialLecturers}
+      generationYear={generationYear}
+    >
       <div className="flex min-h-screen flex-col">
         <Navbar 
             pendingConsultationsCount={pendingConsultationsCount}

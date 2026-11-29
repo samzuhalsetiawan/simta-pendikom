@@ -163,29 +163,36 @@ type DemoContextValue = {
 
 const STORAGE_KEY = "simta_tester_state_v1";
 
-function buildInitialState(nim: string, name: string, image: string | null): DemoState {
+function buildInitialState(
+    nim: string,
+    name: string,
+    image: string | null,
+    initialThesis?: Partial<DemoThesis> | null,
+    initialLecturers?: DemoLecturer[] | null,
+    generationYear?: string,
+): DemoState {
     const now = new Date().toISOString();
     return {
         student_nim: nim,
         student_name: name,
         student_image: image,
-        generation_year: "2021",
+        generation_year: generationYear ?? "2023",
         thesis: {
-            id: DEMO_THESIS_ID,
-            title: "Pengembangan Media Pembelajaran Berbasis Web untuk Mata Pelajaran Pemrograman Dasar",
-            research_type: "Penelitian dan Pengembangan (R&D)",
-            research_method: "ADDIE Model",
-            research_location: "SMA Negeri 1 Samarinda",
-            progress: "pengajuan_proposal",
-            proposal_url: "/demo/draf-proposal.pdf",
-            proposal_approval_status: "unrequested",
-            thesis_url: "/demo/draf-skripsi.pdf",
-            proposal_approvals: [],
-            proposal_requested_at: null,
-            created_at: now,
-            updated_at: now,
+            id: initialThesis?.id ?? DEMO_THESIS_ID,
+            title: initialThesis?.title ?? null,
+            research_type: initialThesis?.research_type ?? null,
+            research_method: initialThesis?.research_method ?? null,
+            research_location: initialThesis?.research_location ?? null,
+            progress: initialThesis?.progress ?? "pengajuan_proposal",
+            proposal_url: initialThesis?.proposal_url ?? "/demo/draf-proposal.pdf",
+            proposal_approval_status: initialThesis?.proposal_approval_status ?? "unrequested",
+            thesis_url: initialThesis?.thesis_url ?? "/demo/draf-skripsi.pdf",
+            proposal_approvals: initialThesis?.proposal_approvals ?? [],
+            proposal_requested_at: initialThesis?.proposal_requested_at ?? null,
+            created_at: initialThesis?.created_at ?? now,
+            updated_at: initialThesis?.updated_at ?? now,
         },
-        lecturers: DEMO_LECTURERS,
+        lecturers: initialLecturers ?? DEMO_LECTURERS,
         consultations: [],
         seminar_proposal: null,
         seminar_hasil: null,
@@ -198,8 +205,8 @@ function buildInitialState(nim: string, name: string, image: string | null): Dem
     };
 }
 
-function buildInitialApprovals(): DemoApproval[] {
-    return DEMO_LECTURERS.map((l) => ({
+function buildInitialApprovals(lecturers: DemoLecturer[]): DemoApproval[] {
+    return lecturers.map((l) => ({
         lecturer_nip: l.nip,
         lecturer_name: l.name,
         role: l.role,
@@ -208,8 +215,8 @@ function buildInitialApprovals(): DemoApproval[] {
     }));
 }
 
-function buildInitialSeminarApprovals(): DemoApproval[] {
-    return DEMO_LECTURERS.map((l) => ({
+function buildInitialSeminarApprovals(lecturers: DemoLecturer[]): DemoApproval[] {
+    return lecturers.map((l) => ({
         lecturer_nip: l.nip,
         lecturer_name: l.name,
         role: l.role,
@@ -218,17 +225,27 @@ function buildInitialSeminarApprovals(): DemoApproval[] {
     }));
 }
 
-function loadFromStorage(nim: string, name: string, image: string | null): DemoState {
-    if (typeof window === "undefined") return buildInitialState(nim, name, image);
+function loadFromStorage(
+    nim: string,
+    name: string,
+    image: string | null,
+    initialThesis?: Partial<DemoThesis> | null,
+    initialLecturers?: DemoLecturer[] | null,
+    generationYear?: string,
+): DemoState {
+    if (typeof window === "undefined")
+        return buildInitialState(nim, name, image, initialThesis, initialLecturers, generationYear);
     try {
         const raw = sessionStorage.getItem(STORAGE_KEY);
-        if (!raw) return buildInitialState(nim, name, image);
+        if (!raw)
+            return buildInitialState(nim, name, image, initialThesis, initialLecturers, generationYear);
         const parsed = JSON.parse(raw) as DemoState;
         // Validate it's the same user
-        if (parsed.student_nim !== nim) return buildInitialState(nim, name, image);
+        if (parsed.student_nim !== nim)
+            return buildInitialState(nim, name, image, initialThesis, initialLecturers, generationYear);
         return parsed;
     } catch {
-        return buildInitialState(nim, name, image);
+        return buildInitialState(nim, name, image, initialThesis, initialLecturers, generationYear);
     }
 }
 
@@ -276,14 +293,20 @@ interface DemoProviderProps {
         name: string;
         image: string | null;
     };
+    /** Data thesis awal dari DB (seed satu kali, selanjutnya sessionStorage yang menang) */
+    initialThesis?: Partial<DemoThesis> | null;
+    /** Data dosen dari DB untuk thesis yang bersangkutan */
+    initialLecturers?: DemoLecturer[] | null;
+    /** Angkatan mahasiswa, default "2023" */
+    generationYear?: string;
 }
 
-export function DemoProvider({ children, isTester, user }: DemoProviderProps) {
+export function DemoProvider({ children, isTester, user, initialThesis, initialLecturers, generationYear }: DemoProviderProps) {
     const [state, setState] = useState<DemoState>(() => {
         if (!isTester || typeof window === "undefined") {
-            return buildInitialState(user.username, user.name, user.image);
+            return buildInitialState(user.username, user.name, user.image, initialThesis, initialLecturers, generationYear);
         }
-        return loadFromStorage(user.username, user.name, user.image);
+        return loadFromStorage(user.username, user.name, user.image, initialThesis, initialLecturers, generationYear);
     });
 
     // Persist state to sessionStorage on every change
@@ -420,7 +443,7 @@ export function DemoProvider({ children, isTester, user }: DemoProviderProps) {
                                 status: "pending_approval",
                                 scheduled_date: semDate,
                                 venue: "Ruang Seminar Lantai 3",
-                                approvals: buildInitialSeminarApprovals(),
+                                approvals: buildInitialSeminarApprovals(prev.lecturers),
                             };
                         }
                         return seminar;
@@ -551,7 +574,7 @@ export function DemoProvider({ children, isTester, user }: DemoProviderProps) {
                 ...prev.thesis,
                 proposal_approval_status: "pending",
                 proposal_requested_at: now,
-                proposal_approvals: buildInitialApprovals(),
+                proposal_approvals: buildInitialApprovals(prev.lecturers),
                 updated_at: new Date().toISOString(),
             },
         }));
@@ -680,10 +703,10 @@ export function DemoProvider({ children, isTester, user }: DemoProviderProps) {
 
     const resetDemo = useCallback(() => {
         clearStorage();
-        const fresh = buildInitialState(user.username, user.name, user.image);
+        const fresh = buildInitialState(user.username, user.name, user.image, initialThesis, initialLecturers, generationYear);
         setState(fresh);
         toast.success("Simulasi berhasil direset ke awal.");
-    }, [user.username, user.name, user.image]);
+    }, [user.username, user.name, user.image, initialThesis, initialLecturers, generationYear]);
 
     // ── Context Value ─────────────────────────────────────────────────────────
 
