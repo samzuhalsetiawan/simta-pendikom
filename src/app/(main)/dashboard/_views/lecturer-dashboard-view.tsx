@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getLecturerDashboardData, getLecturerInactiveStudents, getUpcomingAgendas, getLecturerPipelineStats } from "@/lib/dal/lecturer";
 import { getLecturerSeminarApprovals } from "@/lib/dal/approval";
 import { getLecturerConsultations } from "@/lib/dal/consultation";
+import { isTesterLecturer } from "@/lib/constants/tester";
+import DemoLecturerDashboardView from "./demo-lecturer-dashboard-view";
 import SupervisedStudentProgress from "../_components/lecturer/supervised-student-progress";
 import ExaminedStudentProgress from "../_components/lecturer/examined-student-progress";
 import EarlyWarningWidget from "../_components/shared/early-warning-widget";
@@ -25,6 +27,11 @@ export default async function LecturerDashboard() {
     if (!roles.includes("lecturer")) redirect("/");
 
     const nip = session.user.username;
+
+    // Tester Mode Dosen: gunakan state lokal dari DemoLecturerProvider
+    if (isTesterLecturer(nip)) {
+        return <DemoLecturerDashboardView />;
+    }
 
     // Parallel data fetching for performance
     const [
