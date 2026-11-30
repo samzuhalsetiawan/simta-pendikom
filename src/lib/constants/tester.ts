@@ -5,6 +5,22 @@
 export const TESTER_USERNAME =
     process.env.NEXT_PUBLIC_TESTER_USERNAME || "tester_mahasiswa";
 
+/** Daftar NIP dosen yang diizinkan menggunakan Tester Mode Dosen. */
+export const TESTER_NIPS = new Set<string>([
+    "200680517601",
+]);
+
+/** Returns true if the given username is a designated tester lecturer account. */
+export function isTesterLecturer(username?: string | null): boolean {
+    if (!username) return false;
+    return TESTER_NIPS.has(username);
+}
+
+/** Returns true if the given username is any kind of tester (mahasiswa atau dosen). */
+export function isAnyTester(username?: string | null): boolean {
+    return isTesterUser(username) || isTesterLecturer(username);
+}
+
 /** Daftar NIM mahasiswa angkatan 2023 yang diizinkan menggunakan Tester Mode. */
 export const TESTER_NIMS = new Set<string>([
     "2305176001", "2305176002", "2305176003", "2305176004", "2305176005",
@@ -113,3 +129,41 @@ export const DEMO_GRADUATION_CHECKLIST_IDS = [
     "skl",
     "toefl",
 ];
+
+// === Lecturer Tester Mode Seed Data ===
+
+/** ID simulasi task untuk dosen tester. */
+export const DEMO_LEC_PROPOSAL_THESIS_ID = "demo-lec-proposal-thesis-00000001";
+export const DEMO_LEC_PROPOSAL_APPROVAL_ID = 99001;
+
+export const DEMO_LEC_SEMPRO_ID = "demo-lec-sempro-00000001";
+export const DEMO_LEC_SEMHAS_ID = "demo-lec-semhas-00000001";
+export const DEMO_LEC_PENDADARAN_ID = "demo-lec-pendadaran-00000001";
+
+export const DEMO_LEC_CONS_REQUESTED_ID = "demo-lec-cons-requested-00000001";
+export const DEMO_LEC_CONS_SCHEDULED_ID = "demo-lec-cons-scheduled-00000001";
+
+/** Mahasiswa simulasi yang mengirimkan task ke dosen tester. */
+export type DemoStudentTask = {
+    nim: string;
+    name: string;
+    image: string | null;
+    thesis_id: string;
+    thesis_title: string;
+};
+
+export const DEMO_LEC_STUDENT_A: DemoStudentTask = {
+    nim: "2305176001",
+    name: "Ahmad Fauzi",
+    image: null,
+    thesis_id: "demo-lec-thesis-student-a",
+    thesis_title: "Sistem Informasi Manajemen Perpustakaan Berbasis Web",
+};
+
+export const DEMO_LEC_STUDENT_B: DemoStudentTask = {
+    nim: "2305176002",
+    name: "Bagas Pratama",
+    image: null,
+    thesis_id: "demo-lec-thesis-student-b",
+    thesis_title: "Pengembangan Aplikasi Monitoring Kehadiran Mahasiswa dengan QR Code",
+};

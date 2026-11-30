@@ -3,10 +3,12 @@ import { headers } from "next/headers";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { DemoProvider } from "@/components/provider/demo-provider";
+import { DemoLecturerProvider } from "@/components/provider/demo-lecturer-provider";
 import { TesterModeBanner } from "@/components/provider/tester-mode-banner";
-import { isTesterUser } from "@/lib/constants/tester";
+import { isTesterUser, isTesterLecturer } from "@/lib/constants/tester";
 import type { DemoLecturer } from "@/lib/constants/tester";
 import type { DemoThesis } from "@/components/provider/demo-provider";
+import type { DemoLecturerState } from "@/components/provider/demo-lecturer-provider";
 
 export default async function MainLayout({
   children,
@@ -17,8 +19,13 @@ export default async function MainLayout({
     headers: await headers(),
   });
 
+  const username = session?.user?.username;
+  const isTester = isTesterUser(username);
+  const isTesterLec = isTesterLecturer(username);
+
   let pendingConsultationsCount = 0;
-  if (session?.user && session.user.role?.includes('lecturer')) {
+  // Dosen non-tester: hitung konsultasi pending dari DB
+  if (session?.user && session.user.role?.includes('lecturer') && !isTesterLec) {
     const { getLecturerConsultations } = await import("@/lib/dal/consultation");
     const consultations = await getLecturerConsultations(session.user.username);
     pendingConsultationsCount = consultations.filter(c => c.status === 'requested' || c.status === 'reschedule_requested').length;
@@ -36,7 +43,6 @@ export default async function MainLayout({
     }
   }
 
-  const isTester = isTesterUser(session?.user?.username);
   const demoUser = session?.user
     ? {
         username: session.user.username ?? "",
@@ -45,16 +51,15 @@ export default async function MainLayout({
       }
     : { username: "", name: "", image: null };
 
-  // ── Tester Mode: fetch real DB data as initial seed ────────────────────────
+  // ── Tester Mode Mahasiswa: fetch real DB data as initial seed ──────────────
   let initialThesis: Partial<DemoThesis> | null = null;
   let initialLecturers: DemoLecturer[] | null = null;
   let generationYear: string | undefined = undefined;
 
-  if (isTester && session?.user?.username) {
+  if (isTester && username) {
     try {
-      const nim = session.user.username;
       const { getStudentProposal } = await import("@/lib/dal/proposal");
-      const proposal = await getStudentProposal(nim);
+      const proposal = await getStudentProposal(username);
 
       if (proposal) {
         initialThesis = {
@@ -74,7 +79,6 @@ export default async function MainLayout({
           updated_at: proposal.updated_at ? new Date(proposal.updated_at).toISOString() : new Date().toISOString(),
         };
 
-        // Fetch lecturers using thesis id
         const { getLecturersInfoCardData } = await import("@/lib/dal/thesis");
         const lecturerRows = await getLecturersInfoCardData(proposal.id);
         initialLecturers = lecturerRows.map((l) => ({
@@ -87,11 +91,84 @@ export default async function MainLayout({
       }
 
       // Derive generation_year dari NIM (format: 2305176001 → 23 → 2023)
-      generationYear = "20" + nim.slice(0, 2);
+      generationYear = "20" + username.slice(0, 2);
     } catch (err) {
-      console.error("[layout] Failed to fetch tester initial data:", err);
+      console.error("[layout] Failed to fetch student tester initial data:", err);
     }
   }
+
+  // ── Tester Mode Dosen: fetch real DB data as initial seed ──────────────────
+  let lecturerInitialData: Partial<DemoLecturerState> | null = null;
+
+  if (isTesterLec && username) {
+    try {
+      const nip = username;
+      const [
+        dashboardData,
+        consultations,
+        seminarApprovals,
+        pipelineSupervised,
+        pipelineExamined,
+        inactiveStudents,
+        upcomingAgendas,
+        proposalApprovals,
+      ] = await Promise.all([
+        import("@/lib/dal/lecturer").then(m => m.getLecturerDashboardData(nip)),
+        import("@/lib/dal/consultation").then(m => m.getLecturerConsultations(nip)),
+        import("@/lib/dal/approval").then(m => m.getLecturerSeminarApprovals(nip, "lecturer")),
+        import("@/lib/dal/lecturer").then(m => m.getLecturerPipelineStats(nip, "supervisor")),
+        import("@/lib/dal/lecturer").then(m => m.getLecturerPipelineStats(nip, "examiner")),
+        import("@/lib/dal/lecturer").then(m => m.getLecturerInactiveStudents(nip)),
+        import("@/lib/dal/lecturer").then(m => m.getUpcomingAgendas(nip)),
+        import("@/lib/dal/proposal").then(m => m.getPendingProposalApprovals(nip, "lecturer")),
+      ]);
+
+      // Hitung konsultasi pending untuk Navbar badge
+      pendingConsultationsCount = consultations.filter(
+        c => c.status === "requested" || c.status === "reschedule_requested"
+      ).length;
+
+      lecturerInitialData = {
+        supervised_students: dashboardData.activeSupervised,
+        examined_students: dashboardData.activeExamined,
+        pipeline_stats: pipelineSupervised,
+        examined_pipeline_stats: pipelineExamined,
+        inactive_students: inactiveStudents,
+        upcoming_agendas: upcomingAgendas,
+        proposal_approvals: (proposalApprovals as any[]).map(p => ({
+          approval_id: p.approval_id,
+          proposal_id: p.proposal_id,
+          approval_status: (p.approval_status ?? "pending") as "pending" | "approved" | "rejected",
+          title: p.title ?? null,
+          student_name: p.student_name,
+          student_nim: p.student_nim,
+          student_image: p.student_image ?? null,
+          created_at: p.created_at ? new Date(p.created_at).toISOString() : new Date().toISOString(),
+        })),
+        seminar_approvals: (seminarApprovals as any[]).map(s => ({
+          approval_id: s.approval_id,
+          seminar_id: s.seminar_id,
+          type: s.type as "seminar_proposal" | "seminar_hasil" | "pendadaran",
+          status: "pending" as const,
+          student_name: s.student_name,
+          student_nim: s.student_nim,
+          thesis_title: s.thesis_title ?? null,
+          created_at: s.created_at ? new Date(s.created_at).toISOString() : new Date().toISOString(),
+        })),
+        consultations: consultations.map(c => ({
+          ...c,
+          consultation_date: c.consultation_date ? new Date(c.consultation_date) : null,
+          created_at: c.created_at ? new Date(c.created_at).toISOString() : new Date().toISOString(),
+          updated_at: c.updated_at ? new Date(c.updated_at).toISOString() : new Date().toISOString(),
+        })),
+        seminar_scores: {},
+      };
+    } catch (err) {
+      console.error("[layout] Failed to fetch lecturer tester initial data:", err);
+    }
+  }
+
+  const isAnyTesterActive = isTester || isTesterLec;
 
   return (
     <DemoProvider
@@ -101,25 +178,31 @@ export default async function MainLayout({
       initialLecturers={initialLecturers}
       generationYear={generationYear}
     >
-      <div className="flex min-h-screen flex-col">
-        {isTester && <TesterModeBanner />}
-        <Navbar 
-            pendingConsultationsCount={pendingConsultationsCount}
-            activeRole={activeRole}
-            staffTitle={staffTitle}
-            user={session?.user ? {
-                name: session.user.name,
-                email: session.user.email,
-                image: session.user.image,
-                username: session.user.username,
-                role: session.user.role
-            } : undefined} 
-        />
-        <main className="flex-1 flex flex-col">
-          {children}
-        </main>
-        <Footer />
-      </div>
+      <DemoLecturerProvider
+        isTesterLecturer={isTesterLec}
+        user={demoUser}
+        initialData={lecturerInitialData}
+      >
+        <div className="flex min-h-screen flex-col">
+          {isAnyTesterActive && <TesterModeBanner />}
+          <Navbar
+              pendingConsultationsCount={pendingConsultationsCount}
+              activeRole={activeRole}
+              staffTitle={staffTitle}
+              user={session?.user ? {
+                  name: session.user.name,
+                  email: session.user.email,
+                  image: session.user.image,
+                  username: session.user.username,
+                  role: session.user.role
+              } : undefined}
+          />
+          <main className="flex-1 flex flex-col">
+            {children}
+          </main>
+          <Footer />
+        </div>
+      </DemoLecturerProvider>
     </DemoProvider>
   );
 }
