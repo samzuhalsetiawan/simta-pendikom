@@ -102,6 +102,7 @@ export default async function MainLayout({
       generationYear={generationYear}
     >
       <div className="flex min-h-screen flex-col">
+        {isTester && <TesterModeBanner />}
         <Navbar 
             pendingConsultationsCount={pendingConsultationsCount}
             activeRole={activeRole}
@@ -114,7 +115,6 @@ export default async function MainLayout({
                 role: session.user.role
             } : undefined} 
         />
-        {isTester && <TesterModeBanner />}
         <main className="flex-1 flex flex-col">
           {children}
         </main>

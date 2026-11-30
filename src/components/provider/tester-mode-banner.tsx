@@ -12,7 +12,7 @@ export function TesterModeBanner() {
     if (!demo?.isActive) return null;
 
     return (
-        <div className="bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between gap-3 text-sm">
+        <div className="sticky top-0 z-50 bg-amber-50/95 dark:bg-amber-950/95 backdrop-blur-md border-b border-amber-500/30 px-4 py-2 flex items-center justify-between gap-3 text-sm">
             <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium">
                 <FlaskConical className="h-4 w-4 shrink-0" />
                 <span>
