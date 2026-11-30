@@ -57,6 +57,9 @@ interface Props {
     isOwnerLecturer?: boolean
     onSaveStudentNotes?: (notes: string) => void | Promise<void>
     onGetQrToken?: () => Promise<string | null>
+    onScheduleDemo?: (dateTime: string, venue: string) => void | Promise<void>
+    onRejectDemo?: (reason: string) => void | Promise<void>
+    onConfirmAttendanceDemo?: (attended: boolean) => void | Promise<void>
 }
 
 const STATUS_CONFIG: Record<string, { icon: typeof CheckCircle; color: string; label: string; bg: string }> = {
@@ -69,7 +72,7 @@ const STATUS_CONFIG: Record<string, { icon: typeof CheckCircle; color: string; l
     missed: { icon: XCircle, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-100 dark:bg-red-950/30', label: 'Tidak Hadir' },
 }
 
-export function ConsultationDetailView({ consultation, currentUserRole, isOwnerStudent, isOwnerLecturer = false, onSaveStudentNotes, onGetQrToken }: Props) {
+export function ConsultationDetailView({ consultation, currentUserRole, isOwnerStudent, isOwnerLecturer = false, onSaveStudentNotes, onGetQrToken, onScheduleDemo, onRejectDemo, onConfirmAttendanceDemo }: Props) {
     const router = useRouter()
     
     const config = STATUS_CONFIG[consultation.status] || STATUS_CONFIG.requested
@@ -190,6 +193,11 @@ export function ConsultationDetailView({ consultation, currentUserRole, isOwnerS
         setLoading(true)
         try {
             const dateTime = `${date} ${time}:00`
+            if (onScheduleDemo) {
+                await onScheduleDemo(dateTime, venue)
+                setIsScheduleModalOpen(false)
+                return
+            }
             await scheduleConsultation(consultation.id, dateTime, venue)
             toast.success("Jadwal bimbingan berhasil ditentukan")
             setIsScheduleModalOpen(false)
@@ -204,6 +212,11 @@ export function ConsultationDetailView({ consultation, currentUserRole, isOwnerS
     const handleRejectSubmit = async (reason: string) => {
         setLoading(true)
         try {
+            if (onRejectDemo) {
+                await onRejectDemo(reason)
+                setIsRejectModalOpen(false)
+                return
+            }
             await rejectConsultation(consultation.id, reason)
             toast.success("Konsultasi ditolak")
             setIsRejectModalOpen(false)
@@ -217,6 +230,11 @@ export function ConsultationDetailView({ consultation, currentUserRole, isOwnerS
 
     const handleConfirmAttendance = async (attended: boolean) => {
         setLoading(true)
+        if (onConfirmAttendanceDemo) {
+            await onConfirmAttendanceDemo(attended)
+            setLoading(false)
+            return
+        }
         const res = await completeConsultation(consultation.id, attended)
         if (res.error) {
             toast.error(res.error)

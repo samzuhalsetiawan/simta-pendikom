@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/base/avatar";
 import { Badge } from "@/components/base/badge";
 import { Button } from "@/components/base/button";
 import { Home, ChevronRight, Calendar, MapPin, Clock, Users, CheckCircle2, XCircle, FileText, ArrowRight, UserCheck, Search, BookOpen, User, Star } from "lucide-react";
-import { ScoreAssessmentDialog } from "@/components/seminar/score-assessment-dialog";
+import { DemoLecturerScoreWrapper } from "@/components/demo/demo-lecturer-views";
 import { Metadata } from "next";
 import { MarkSeminarCompletedButton } from "@/app/(main)/dashboard/_components/student/mark-seminar-completed-button";
 import SeminarQRButton from "@/app/(main)/dashboard/_components/student/seminar-qr-button";
@@ -366,7 +366,7 @@ export default async function SeminarProposalDetailPage({ params }: { params: Pr
 
                                         <div className="shrink-0 flex flex-col items-end justify-center h-10 gap-1">
                                             {session?.user?.username === lec.nip && detail.status === 'approved' ? (
-                                                <ScoreAssessmentDialog 
+                                                <DemoLecturerScoreWrapper 
                                                     seminarId={id} 
                                                     type="proposal" 
                                                     currentScore={scoreInfo?.score ?? null} 

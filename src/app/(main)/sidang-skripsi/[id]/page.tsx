@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/base/avatar";
 import { Badge } from "@/components/base/badge";
 import { Button } from "@/components/base/button";
 import { Home, ChevronRight, Calendar, MapPin, Clock, CheckCircle2, XCircle, FileText, ArrowRight, UserCheck, Search, BookOpen, User, GraduationCap } from "lucide-react";
-import { ScoreAssessmentDialog } from "@/components/seminar/score-assessment-dialog";
+import { DemoLecturerScoreWrapper } from "@/components/demo/demo-lecturer-views";
 import { Metadata } from "next";
 import { MarkSeminarCompletedButton } from "@/app/(main)/dashboard/_components/student/mark-seminar-completed-button";
 import {
@@ -372,7 +372,7 @@ export default async function SidangSkripsiDetailPage({ params }: { params: Prom
                                                         </div>
                                                     </div>
                                                 ) : isMe && detail.status === 'approved' ? (
-                                                    <ScoreAssessmentDialog 
+                                                    <DemoLecturerScoreWrapper 
                                                         seminarId={id} 
                                                         type="pendadaran" 
                                                         studentName={detail.student_name} 

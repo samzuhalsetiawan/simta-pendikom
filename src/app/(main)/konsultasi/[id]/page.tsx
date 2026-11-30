@@ -4,8 +4,9 @@ import { headers } from "next/headers"
 import { getConsultationById } from "@/lib/dal/consultation"
 import { ConsultationDetailView } from "./_components/consultation-detail-view"
 import type { Metadata } from "next"
-import { isTesterUser } from "@/lib/constants/tester"
+import { isTesterUser, isTesterLecturer } from "@/lib/constants/tester"
 import { DemoConsultationDetailView } from "@/components/demo/demo-detail-views"
+import { DemoLecturerConsultationDetailView } from "@/components/demo/demo-lecturer-views"
 
 export const metadata: Metadata = {
     title: "Konsultasi Skripsi - SIMTA Pendikom",
@@ -19,6 +20,10 @@ interface PageProps {
 export default async function ConsultationDetailPage({ params }: PageProps) {
     const session = await auth.api.getSession({ headers: await headers() })
     const resolvedParams = await params
+
+    if (isTesterLecturer(session?.user?.username) || resolvedParams.id.startsWith("demo-lec-")) {
+        return <DemoLecturerConsultationDetailView id={resolvedParams.id} />
+    }
 
     if (isTesterUser(session?.user?.username) || resolvedParams.id.startsWith("demo-")) {
         return <DemoConsultationDetailView id={resolvedParams.id} />

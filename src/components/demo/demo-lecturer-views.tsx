@@ -27,10 +27,13 @@ import { SidangSkripsiSignersCardList } from "@/components/shared/sidang-skripsi
 import { SharedPdfPreview } from "@/components/shared/shared-pdf-preview";
 import { ProposalActionController } from "@/app/(main)/dashboard/_components/shared/proposal-action-controller";
 import { SeminarActionController } from "@/app/(main)/dashboard/_components/staff/seminar-action-controller";
+import { ConsultationDetailView } from "@/app/(main)/konsultasi/[id]/_components/consultation-detail-view";
+import { ScoreAssessmentDialog } from "@/components/seminar/score-assessment-dialog";
 import { Badge } from "@/components/base/badge";
 import { Button } from "@/components/base/button";
 import { CheckCircle2, XCircle, ArrowLeft } from "lucide-react";
 import type { SeminarSignerData } from "@/lib/dal/seminar";
+import type { Consultation } from "@/lib/dal/consultation";
 
 // ── Shared Helper Components ─────────────────────────────────────────────────
 
@@ -368,3 +371,89 @@ export function DemoLecturerSeminarApprovalView({
         />
     );
 }
+
+// ── Konsultasi Detail View (Dosen) ───────────────────────────────────────────
+
+export function DemoLecturerConsultationDetailView({ id }: { id: string }) {
+    const demo = useDemoLecturer();
+    if (!demo?.isActive) return null;
+
+    const {
+        state,
+        scheduleConsultationDemo,
+        rejectConsultationDemo,
+        completeConsultationDemo,
+    } = demo;
+
+    const found = state.consultations.find((c) => c.id === id);
+    if (!found) {
+        return (
+            <DemoNotFoundFallback
+                title="Konsultasi Tidak Ditemukan"
+                description="Data konsultasi simulasi tidak ditemukan di sesi ini."
+            />
+        );
+    }
+
+    const normalizedConsultation: Consultation = {
+        ...found,
+        consultation_date: found.consultation_date ? new Date(found.consultation_date) : null,
+    };
+
+    return (
+        <div className="flex flex-col min-h-screen bg-background">
+            <main className="flex-1 container mx-auto max-w-7xl px-4 sm:px-6 py-8">
+                <ConsultationDetailView
+                    consultation={normalizedConsultation}
+                    currentUserRole="lecturer"
+                    isOwnerStudent={false}
+                    isOwnerLecturer={true}
+                    onScheduleDemo={(dateTime, venue) =>
+                        scheduleConsultationDemo(id, dateTime, venue)
+                    }
+                    onRejectDemo={(reason) => rejectConsultationDemo(id, reason)}
+                    onConfirmAttendanceDemo={(attended) =>
+                        completeConsultationDemo(id, attended)
+                    }
+                />
+            </main>
+        </div>
+    );
+}
+
+// ── Penilaian Seminar / Sidang Wrapper (Dosen) ───────────────────────────────
+
+export function DemoLecturerScoreWrapper({
+    seminarId,
+    type,
+    currentScore,
+    studentName,
+    thesisTitle,
+}: {
+    seminarId: string;
+    type: "proposal" | "hasil" | "pendadaran";
+    currentScore?: number | null;
+    studentName?: string;
+    thesisTitle?: string;
+}) {
+    const demo = useDemoLecturer();
+    const localScore = demo?.isActive
+        ? (demo.state.seminar_scores[seminarId] ?? currentScore ?? null)
+        : (currentScore ?? null);
+
+    return (
+        <ScoreAssessmentDialog
+            seminarId={seminarId}
+            type={type}
+            currentScore={localScore}
+            studentName={studentName}
+            thesisTitle={thesisTitle}
+            onSaveSuccess={
+                demo?.isActive
+                    ? (score) => demo.submitSeminarScoreDemo(seminarId, score)
+                    : undefined
+            }
+        />
+    );
+}
+
