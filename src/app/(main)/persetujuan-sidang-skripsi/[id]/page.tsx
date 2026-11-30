@@ -10,10 +10,16 @@ import { ProposalOrThesisInfoCard } from "@/components/shared/proposal-or-thesis
 import { SidangSkripsiSignersCardList } from "@/components/shared/sidang-skripsi-signers-card-list";
 import { SharedPdfPreview } from "@/components/shared/shared-pdf-preview";
 import { SeminarActionController } from "@/app/(main)/dashboard/_components/staff/seminar-action-controller";
+import { isTesterLecturer } from "@/lib/constants/tester";
+import { DemoLecturerSeminarApprovalView } from "@/components/demo/demo-lecturer-views";
 
 export default async function PersetujuanSidangSkripsiPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     const session = await auth.api.getSession({ headers: await headers() });
+
+    if (isTesterLecturer(session?.user?.username) || id.startsWith("demo-lec-")) {
+        return <DemoLecturerSeminarApprovalView seminarId={id} type="pendadaran" />;
+    }
 
     let isStaff = false;
     let lecturerApproval = undefined;

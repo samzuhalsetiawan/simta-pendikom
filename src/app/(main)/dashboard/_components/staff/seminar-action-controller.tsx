@@ -23,6 +23,8 @@ interface SeminarActionControllerProps {
     isStaff?: boolean;
     lecturerApprovalId?: number;
     hasSignature?: boolean;
+    onLecturerApproveDemo?: (useSignature: boolean) => void | Promise<void>;
+    onRejectDemo?: (reason: string) => void | Promise<void>;
 }
 
 export function SeminarActionController({
@@ -32,7 +34,9 @@ export function SeminarActionController({
     status,
     isStaff = false,
     lecturerApprovalId,
-    hasSignature = false
+    hasSignature = false,
+    onLecturerApproveDemo,
+    onRejectDemo,
 }: SeminarActionControllerProps) {
     const router = useRouter();
     
@@ -75,6 +79,12 @@ export function SeminarActionController({
     };
 
     const handleReject = async (reason: string) => {
+        if (onRejectDemo) {
+            await onRejectDemo(reason);
+            setIsRejectOpen(false);
+            return;
+        }
+
         let res;
         if (lecturerApprovalId) {
             res = await respondToSeminarRequest(lecturerApprovalId, type, 'rejected', reason);
@@ -94,6 +104,12 @@ export function SeminarActionController({
     };
 
     const handleLecturerApproveSubmit = async (useSignature: boolean) => {
+        if (onLecturerApproveDemo) {
+            await onLecturerApproveDemo(useSignature);
+            setIsLecturerApproveOpen(false);
+            return;
+        }
+
         if (!lecturerApprovalId) return;
         const res = await respondToSeminarRequest(lecturerApprovalId, type, 'approved', undefined, useSignature);
         if (res.error) {

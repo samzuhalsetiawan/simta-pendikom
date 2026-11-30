@@ -11,11 +11,15 @@ import { RejectDocumentModal } from "./reject-document-modal"
 interface ProposalActionControllerProps {
     pendingApprovals?: { id: number, role: string }[];
     hasSignature?: boolean;
+    onApproveDemo?: (useSignature: boolean, selectedIds: number[]) => void | Promise<void>;
+    onRejectDemo?: (reason: string, selectedIds: number[]) => void | Promise<void>;
 }
 
 export function ProposalActionController({ 
     pendingApprovals = [],
-    hasSignature = false
+    hasSignature = false,
+    onApproveDemo,
+    onRejectDemo,
 }: ProposalActionControllerProps) {
     const router = useRouter();
     const [isRejectOpen, setIsRejectOpen] = useState(false);
@@ -24,6 +28,12 @@ export function ProposalActionController({
     if (pendingApprovals.length === 0) return null;
 
     const handleReject = async (reason: string, selectedIds: number[]) => {
+        if (onRejectDemo) {
+            await onRejectDemo(reason, selectedIds);
+            setIsRejectOpen(false);
+            return;
+        }
+
         const res = await respondToProposalApproval(selectedIds, 'rejected', reason);
 
         if (res.error) {
@@ -36,6 +46,12 @@ export function ProposalActionController({
     };
 
     const handleApproveSubmit = async (useSignature: boolean, selectedIds: number[]) => {
+        if (onApproveDemo) {
+            await onApproveDemo(useSignature, selectedIds);
+            setIsApproveOpen(false);
+            return;
+        }
+
         const res = await respondToProposalApproval(selectedIds, 'approved', undefined, useSignature);
         
         if (res.error) {
