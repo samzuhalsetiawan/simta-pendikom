@@ -67,8 +67,12 @@ export default function DemoLecturerDashboardClient({ roleSwitcher }: Props) {
                 </GradientCardHeader>
                 <div className="p-5 flex-1 flex flex-col">
                     <ImportantTasksWidget
-                        proposalTasks={state.proposal_approvals}
-                        seminarTasks={state.seminar_approvals}
+                        proposalTasks={state.proposal_approvals.filter(
+                            (p) => p.approval_status === "pending"
+                        )}
+                        seminarTasks={state.seminar_approvals.filter(
+                            (s) => s.status === "pending"
+                        )}
                         consultations={state.consultations}
                     />
                 </div>

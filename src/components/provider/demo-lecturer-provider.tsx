@@ -286,18 +286,24 @@ export function DemoLecturerProvider({
     user,
     initialData,
 }: DemoLecturerProviderProps) {
-    const [state, setState] = useState<DemoLecturerState>(() => {
-        if (!isTesterLecturer || typeof window === "undefined") {
-            return buildInitialState(user.username, user.name, user.image, initialData);
-        }
-        return loadFromStorage(user.username, user.name, user.image, initialData);
-    });
+    const [state, setState] = useState<DemoLecturerState>(() =>
+        buildInitialState(user.username, user.name, user.image, initialData)
+    );
+    const [hydrated, setHydrated] = useState(false);
 
-    // Persist on every change
+    // Load persisted state from sessionStorage after mount to avoid SSR hydration mismatch
     useEffect(() => {
-        if (!isTesterLecturer) return;
+        if (isTesterLecturer) {
+            setState(loadFromStorage(user.username, user.name, user.image, initialData));
+        }
+        setHydrated(true);
+    }, [isTesterLecturer, user.username, user.name, user.image, initialData]);
+
+    // Persist on every change after initial hydration
+    useEffect(() => {
+        if (!isTesterLecturer || !hydrated) return;
         saveToStorage(state);
-    }, [isTesterLecturer, state]);
+    }, [isTesterLecturer, hydrated, state]);
 
     // ── Actions ───────────────────────────────────────────────────────────────
 
