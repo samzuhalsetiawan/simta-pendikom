@@ -244,19 +244,21 @@ export default async function MainLayout({
           initialData={staffInitialData}
         >
           <div className="flex min-h-screen flex-col">
-            {isAnyTesterActive && <TesterModeBanner />}
-            <Navbar
-                pendingConsultationsCount={pendingConsultationsCount}
-                activeRole={activeRole}
-                staffTitle={staffTitle}
-                user={session?.user ? {
-                    name: session.user.name,
-                    email: session.user.email,
-                    image: session.user.image,
-                    username: session.user.username,
-                    role: session.user.role
-                } : undefined}
-            />
+            <div className="sticky top-0 z-50">
+              {isAnyTesterActive && <TesterModeBanner />}
+              <Navbar
+                  pendingConsultationsCount={pendingConsultationsCount}
+                  activeRole={activeRole}
+                  staffTitle={staffTitle}
+                  user={session?.user ? {
+                      name: session.user.name,
+                      email: session.user.email,
+                      image: session.user.image,
+                      username: session.user.username,
+                      role: session.user.role
+                  } : undefined}
+              />
+            </div>
             <main className="flex-1 flex flex-col">
               {children}
             </main>
