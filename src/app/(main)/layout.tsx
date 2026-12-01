@@ -4,11 +4,13 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { DemoProvider } from "@/components/provider/demo-provider";
 import { DemoLecturerProvider } from "@/components/provider/demo-lecturer-provider";
+import { DemoStaffProvider } from "@/components/provider/demo-staff-provider";
 import { TesterModeBanner } from "@/components/provider/tester-mode-banner";
-import { isTesterUser, isTesterLecturer } from "@/lib/constants/tester";
+import { isTesterUser, isTesterLecturer, isTesterStaff } from "@/lib/constants/tester";
 import type { DemoLecturer } from "@/lib/constants/tester";
 import type { DemoThesis } from "@/components/provider/demo-provider";
 import type { DemoLecturerState } from "@/components/provider/demo-lecturer-provider";
+import type { DemoStaffState } from "@/components/provider/demo-staff-provider";
 
 export default async function MainLayout({
   children,
@@ -169,7 +171,58 @@ export default async function MainLayout({
     }
   }
 
-  const isAnyTesterActive = isTester || isTesterLec;
+  const isTesterStaffActive = isTesterStaff(username, userRole, activeRole);
+
+  // ── Tester Mode Staff: fetch real DB data as initial seed ──────────────────
+  let staffInitialData: Partial<DemoStaffState> | null = null;
+
+  if (isTesterStaffActive && username) {
+    try {
+      const isAdminProdi = staffTitle === "admin_prodi";
+      const [
+        pendingSeminarRequests,
+        staffDashboardData,
+        graduationStats,
+        staffInactiveStudents,
+        lecturerWorkloads,
+        staffProposalApprovals,
+      ] = await Promise.all([
+        isAdminProdi ? import("@/lib/dal/staff-seminar").then(m => m.getPendingSeminarRequests()) : Promise.resolve([]),
+        import("@/lib/dal/staff").then(m => m.getStaffDashboardData()),
+        import("@/lib/dal/staff").then(m => m.getStaffGraduationStats()),
+        import("@/lib/dal/staff").then(m => m.getStaffInactiveStudents()),
+        import("@/lib/dal/staff").then(m => m.getLecturerWorkloads()),
+        import("@/lib/dal/proposal").then(m => m.getPendingProposalApprovals(username, "staff")),
+      ]);
+
+      staffInitialData = {
+        staff_nip: username,
+        staff_name: demoUser.name,
+        staff_role: staffTitle,
+        all_thesis_students: staffDashboardData.allThesisStudents,
+        active_students: staffDashboardData.activeStudents,
+        graduated_count: staffDashboardData.graduatedStudents.length,
+        graduation_stats: graduationStats,
+        inactive_students: staffInactiveStudents,
+        lecturer_workloads: lecturerWorkloads,
+        pending_seminar_requests: pendingSeminarRequests,
+        proposal_approvals: (staffProposalApprovals as any[]).map(p => ({
+          approval_id: p.approval_id,
+          proposal_id: p.proposal_id,
+          approval_status: (p.approval_status ?? "pending") as "pending" | "approved" | "rejected",
+          title: p.title ?? null,
+          student_name: p.student_name,
+          student_nim: p.student_nim,
+          student_image: p.student_image ?? null,
+          created_at: p.created_at ? new Date(p.created_at).toISOString() : new Date().toISOString(),
+        })),
+      };
+    } catch (err) {
+      console.error("[layout] Failed to fetch staff tester initial data:", err);
+    }
+  }
+
+  const isAnyTesterActive = isTester || isTesterLec || isTesterStaffActive;
 
   return (
     <DemoProvider
@@ -184,25 +237,32 @@ export default async function MainLayout({
         user={demoUser}
         initialData={lecturerInitialData}
       >
-        <div className="flex min-h-screen flex-col">
-          {isAnyTesterActive && <TesterModeBanner />}
-          <Navbar
-              pendingConsultationsCount={pendingConsultationsCount}
-              activeRole={activeRole}
-              staffTitle={staffTitle}
-              user={session?.user ? {
-                  name: session.user.name,
-                  email: session.user.email,
-                  image: session.user.image,
-                  username: session.user.username,
-                  role: session.user.role
-              } : undefined}
-          />
-          <main className="flex-1 flex flex-col">
-            {children}
-          </main>
-          <Footer />
-        </div>
+        <DemoStaffProvider
+          isTesterStaff={isTesterStaffActive}
+          user={{ username: demoUser.username, name: demoUser.name }}
+          staffRole={staffTitle}
+          initialData={staffInitialData}
+        >
+          <div className="flex min-h-screen flex-col">
+            {isAnyTesterActive && <TesterModeBanner />}
+            <Navbar
+                pendingConsultationsCount={pendingConsultationsCount}
+                activeRole={activeRole}
+                staffTitle={staffTitle}
+                user={session?.user ? {
+                    name: session.user.name,
+                    email: session.user.email,
+                    image: session.user.image,
+                    username: session.user.username,
+                    role: session.user.role
+                } : undefined}
+            />
+            <main className="flex-1 flex flex-col">
+              {children}
+            </main>
+            <Footer />
+          </div>
+        </DemoStaffProvider>
       </DemoLecturerProvider>
     </DemoProvider>
   );

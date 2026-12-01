@@ -17,9 +17,32 @@ export function isTesterLecturer(username?: string | null, role?: string | null)
     return true;
 }
 
-/** Returns true if the given username is any kind of tester (mahasiswa atau dosen). */
-export function isAnyTester(username?: string | null, role?: string | null): boolean {
-    return isTesterUser(username, role) || isTesterLecturer(username, role);
+/** Returns true if the given user is in staff tester mode. */
+export function isTesterStaff(
+    username?: string | null,
+    role?: string | null,
+    activeRole?: string | null
+): boolean {
+    if (!username) return false;
+    if (role) {
+        if (!role.includes("staff")) return false;
+        if (activeRole) return activeRole === "staff";
+        return true;
+    }
+    return true;
+}
+
+/** Returns true if the given username is any kind of tester (mahasiswa, dosen, atau staff). */
+export function isAnyTester(
+    username?: string | null,
+    role?: string | null,
+    activeRole?: string | null
+): boolean {
+    return (
+        isTesterUser(username, role) ||
+        isTesterLecturer(username, role) ||
+        isTesterStaff(username, role, activeRole)
+    );
 }
 
 // === Seed Data Types ===

@@ -2,24 +2,27 @@
 
 import { useDemo } from "@/components/provider/demo-provider";
 import { useDemoLecturer } from "@/components/provider/demo-lecturer-provider";
+import { useDemoStaff } from "@/components/provider/demo-staff-provider";
 import { FlaskConical, RotateCcw } from "lucide-react";
 
 /**
  * Banner ringkas yang muncul di paling atas (di atas Navbar) ketika user login
- * sebagai akun tester mahasiswa ATAU tester dosen.
+ * sebagai akun tester mahasiswa, dosen, ATAU staff.
  * Menampilkan label "Mode Tester" dan tombol Reset Simulasi.
  */
 export function TesterModeBanner() {
     const demoStudent = useDemo();
     const demoLecturer = useDemoLecturer();
+    const demoStaff = useDemoStaff();
 
     // Aktif jika salah satu context aktif
-    const isActive = demoStudent?.isActive || demoLecturer?.isActive;
+    const isActive = demoStudent?.isActive || demoLecturer?.isActive || demoStaff?.isActive;
     if (!isActive) return null;
 
     const handleReset = () => {
         if (demoStudent?.isActive) demoStudent.resetDemo();
         if (demoLecturer?.isActive) demoLecturer.resetDemo();
+        if (demoStaff?.isActive) demoStaff.resetDemo();
     };
 
     return (
