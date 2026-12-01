@@ -37,7 +37,7 @@ export default async function SidangSkripsiDetailPage({ params }: { params: Prom
         headers: await headers(),
     });
 
-    if (isTesterUser(session?.user?.username) || id.startsWith("demo-")) {
+    if (isTesterUser(session?.user?.username, session?.user?.role) || id.startsWith("demo-")) {
         return <DemoSeminarDetailView type="pendadaran" />;
     }
 

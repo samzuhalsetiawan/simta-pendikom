@@ -20,8 +20,9 @@ export default async function MainLayout({
   });
 
   const username = session?.user?.username;
-  const isTester = isTesterUser(username);
-  const isTesterLec = isTesterLecturer(username);
+  const userRole = session?.user?.role;
+  const isTester = isTesterUser(username, userRole);
+  const isTesterLec = isTesterLecturer(username, userRole);
 
   let pendingConsultationsCount = 0;
   // Dosen non-tester: hitung konsultasi pending dari DB

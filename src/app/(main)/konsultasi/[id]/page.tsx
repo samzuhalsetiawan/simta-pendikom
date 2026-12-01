@@ -21,11 +21,11 @@ export default async function ConsultationDetailPage({ params }: PageProps) {
     const session = await auth.api.getSession({ headers: await headers() })
     const resolvedParams = await params
 
-    if (isTesterLecturer(session?.user?.username) || resolvedParams.id.startsWith("demo-lec-")) {
+    if (isTesterLecturer(session?.user?.username, session?.user?.role) || resolvedParams.id.startsWith("demo-lec-")) {
         return <DemoLecturerConsultationDetailView id={resolvedParams.id} />
     }
 
-    if (isTesterUser(session?.user?.username) || resolvedParams.id.startsWith("demo-")) {
+    if (isTesterUser(session?.user?.username, session?.user?.role) || resolvedParams.id.startsWith("demo-")) {
         return <DemoConsultationDetailView id={resolvedParams.id} />
     }
     const consultation = await getConsultationById(resolvedParams.id)

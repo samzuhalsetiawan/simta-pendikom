@@ -33,7 +33,7 @@ export default async function SeminarHasilDetailPage({ params }: { params: Promi
         headers: await headers(),
     });
 
-    if (isTesterUser(session?.user?.username) || id.startsWith("demo-")) {
+    if (isTesterUser(session?.user?.username, session?.user?.role) || id.startsWith("demo-")) {
         return <DemoSeminarDetailView type="hasil" />;
     }
 

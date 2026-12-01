@@ -11,17 +11,6 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-    DEMO_LEC_CONS_REQUESTED_ID,
-    DEMO_LEC_CONS_SCHEDULED_ID,
-    DEMO_LEC_PENDADARAN_ID,
-    DEMO_LEC_PROPOSAL_APPROVAL_ID,
-    DEMO_LEC_PROPOSAL_THESIS_ID,
-    DEMO_LEC_SEMHAS_ID,
-    DEMO_LEC_SEMPRO_ID,
-    DEMO_LEC_STUDENT_A,
-    DEMO_LEC_STUDENT_B,
-} from "@/lib/constants/tester";
 import type { StudentThesisData, PipelineStats, InactiveStudent, UpcomingAgendaGroup } from "@/lib/dal/lecturer";
 import type { Consultation } from "@/lib/dal/consultation";
 
@@ -103,114 +92,12 @@ const EMPTY_PIPELINE: PipelineStats = {
     lulus: 0,
 };
 
-/** Build simulasi task pending agar dosen tester selalu punya sesuatu untuk diuji. */
-function buildSimulatedTasks(): {
-    proposalTasks: LecturerProposalApprovalTask[];
-    seminarTasks: LecturerSeminarApprovalTask[];
-    consultationTasks: Consultation[];
-} {
-    const now = new Date().toISOString();
-    const yesterday = new Date(Date.now() - 86400000).toISOString();
-
-    const proposalTasks: LecturerProposalApprovalTask[] = [
-        {
-            approval_id: DEMO_LEC_PROPOSAL_APPROVAL_ID,
-            proposal_id: DEMO_LEC_PROPOSAL_THESIS_ID,
-            approval_status: "pending",
-            title: DEMO_LEC_STUDENT_A.thesis_title,
-            student_name: DEMO_LEC_STUDENT_A.name,
-            student_nim: DEMO_LEC_STUDENT_A.nim,
-            student_image: null,
-            created_at: yesterday,
-        },
-    ];
-
-    const seminarTasks: LecturerSeminarApprovalTask[] = [
-        {
-            approval_id: DEMO_LEC_PROPOSAL_APPROVAL_ID + 1,
-            seminar_id: DEMO_LEC_SEMPRO_ID,
-            type: "seminar_proposal",
-            status: "pending",
-            student_name: DEMO_LEC_STUDENT_B.name,
-            student_nim: DEMO_LEC_STUDENT_B.nim,
-            thesis_title: DEMO_LEC_STUDENT_B.thesis_title,
-            created_at: now,
-        },
-    ];
-
-    const consultationTasks: Consultation[] = [
-        {
-            id: DEMO_LEC_CONS_REQUESTED_ID,
-            lecturer_nip: "",
-            student_nim: DEMO_LEC_STUDENT_A.nim,
-            consultation_date: null,
-            status: "requested",
-            venue: null,
-            student_notes: "Mohon bimbingan untuk revisi BAB 2 dan kerangka metodologi.",
-            reject_reason: null,
-            student_name: DEMO_LEC_STUDENT_A.name,
-            lecturer_name: "",
-            student_image: null,
-            lecturer_image: null,
-            thesis_title: DEMO_LEC_STUDENT_A.thesis_title,
-            is_thesis: true,
-            lecturer_role: "supervisor",
-            created_at: yesterday,
-            updated_at: yesterday,
-            current_qr_token: null,
-        },
-        {
-            id: DEMO_LEC_CONS_SCHEDULED_ID,
-            lecturer_nip: "",
-            student_nim: DEMO_LEC_STUDENT_B.nim,
-            consultation_date: new Date(Date.now() + 2 * 86400000),
-            status: "approved",
-            venue: "Ruang Dosen Lt. 2",
-            student_notes: "Siap hadir sesuai jadwal yang telah ditentukan.",
-            reject_reason: null,
-            student_name: DEMO_LEC_STUDENT_B.name,
-            lecturer_name: "",
-            student_image: null,
-            lecturer_image: null,
-            thesis_title: DEMO_LEC_STUDENT_B.thesis_title,
-            is_thesis: true,
-            lecturer_role: "supervisor",
-            created_at: now,
-            updated_at: now,
-            current_qr_token: "demo-qr-token-scheduled",
-        },
-    ];
-
-    return { proposalTasks, seminarTasks, consultationTasks };
-}
-
 function buildInitialState(
     nip: string,
     name: string,
     image: string | null,
     initialData?: Partial<DemoLecturerState> | null
 ): DemoLecturerState {
-    const { proposalTasks, seminarTasks, consultationTasks } = buildSimulatedTasks();
-
-    // Merge simulasi tasks dengan data real (deduplicate berdasarkan id/approval_id)
-    const realConsultations = (initialData?.consultations ?? []).filter(
-        (c) => !consultationTasks.some((sim) => sim.id === c.id)
-    );
-    const realProposalApprovals = (initialData?.proposal_approvals ?? []).filter(
-        (p) => !proposalTasks.some((sim) => sim.approval_id === p.approval_id)
-    );
-    const realSeminarApprovals = (initialData?.seminar_approvals ?? []).filter(
-        (s) => !seminarTasks.some((sim) => sim.seminar_id === s.seminar_id)
-    );
-
-    // Inject lecturer_nip & lecturer_name ke simulasi consultations
-    const enrichedSimConsultations = consultationTasks.map((c) => ({
-        ...c,
-        lecturer_nip: nip,
-        lecturer_name: name,
-        lecturer_image: image,
-    }));
-
     return {
         lecturer_nip: nip,
         lecturer_name: name,
@@ -221,9 +108,9 @@ function buildInitialState(
         examined_pipeline_stats: initialData?.examined_pipeline_stats ?? { ...EMPTY_PIPELINE },
         inactive_students: initialData?.inactive_students ?? [],
         upcoming_agendas: initialData?.upcoming_agendas ?? [],
-        proposal_approvals: [...proposalTasks, ...realProposalApprovals],
-        seminar_approvals: [...seminarTasks, ...realSeminarApprovals],
-        consultations: [...enrichedSimConsultations, ...realConsultations],
+        proposal_approvals: initialData?.proposal_approvals ?? [],
+        seminar_approvals: initialData?.seminar_approvals ?? [],
+        consultations: initialData?.consultations ?? [],
         seminar_scores: initialData?.seminar_scores ?? {},
     };
 }

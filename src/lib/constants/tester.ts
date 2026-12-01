@@ -1,49 +1,25 @@
 // === Tester Mode Configuration ===
 // Semua konfigurasi untuk fitur "Tester Mode" yang berjalan di branch feat/tester-mode.
-// State tersimpan di sessionStorage browser dan otomatis hilang saat tab ditutup.
+// Pada branch ini, seluruh akun yang login otomatis berada dalam Mode Tester
+// (state tersimpan di sessionStorage browser dan otomatis hilang saat tab ditutup).
 
-export const TESTER_USERNAME =
-    process.env.NEXT_PUBLIC_TESTER_USERNAME || "tester_mahasiswa";
-
-/** Daftar NIP dosen yang diizinkan menggunakan Tester Mode Dosen. */
-export const TESTER_NIPS = new Set<string>([
-    "200680517601",
-]);
-
-/** Returns true if the given username is a designated tester lecturer account. */
-export function isTesterLecturer(username?: string | null): boolean {
+/** Returns true if the given user is in student tester mode. */
+export function isTesterUser(username?: string | null, role?: string | null): boolean {
     if (!username) return false;
-    return TESTER_NIPS.has(username);
+    if (role) return role.includes("student");
+    return true;
+}
+
+/** Returns true if the given user is in lecturer tester mode. */
+export function isTesterLecturer(username?: string | null, role?: string | null): boolean {
+    if (!username) return false;
+    if (role) return role.includes("lecturer");
+    return true;
 }
 
 /** Returns true if the given username is any kind of tester (mahasiswa atau dosen). */
-export function isAnyTester(username?: string | null): boolean {
-    return isTesterUser(username) || isTesterLecturer(username);
-}
-
-/** Daftar NIM mahasiswa angkatan 2023 yang diizinkan menggunakan Tester Mode. */
-export const TESTER_NIMS = new Set<string>([
-    "2305176001", "2305176002", "2305176003", "2305176004", "2305176005",
-    "2305176006", "2305176007", "2305176008", "2305176009", "2305176010",
-    "2305176011", "2305176012", "2305176013", "2305176014", "2305176015",
-    "2305176016", "2305176018", "2305176019", "2305176020", "2305176021",
-    "2305176022", "2305176023", "2305176024", "2305176025", "2305176027",
-    "2305176029", "2305176030", "2305176032", "2305176033", "2305176034",
-    "2305176035", "2305176037", "2305176038", "2305176039", "2305176040",
-    "2305176041", "2305176042", "2305176043", "2305176044", "2305176045",
-    "2305176046", "2305176047", "2305176048", "2305176049", "2305176050",
-    "2305176051", "2305176052", "2305176053", "2305176054", "2305176055",
-    "2305176056", "2305176057", "2305176058", "2305176059", "2305176060",
-    "2305176061", "2305176062", "2305176063", "2305176064", "2305176065",
-    "2305176066", "2305176067", "2305176068", "2305176069", "2305176070",
-    "2305176071", "2305176073", "2305176074", "2305176076", "2305176077",
-    "2305176078", "2305176079", "2305176080", "2305176081", "2305176082",
-]);
-
-/** Returns true if the given username is a designated tester account. */
-export function isTesterUser(username?: string | null): boolean {
-    if (!username) return false;
-    return username === TESTER_USERNAME || TESTER_NIMS.has(username);
+export function isAnyTester(username?: string | null, role?: string | null): boolean {
+    return isTesterUser(username, role) || isTesterLecturer(username, role);
 }
 
 // === Seed Data Types ===
