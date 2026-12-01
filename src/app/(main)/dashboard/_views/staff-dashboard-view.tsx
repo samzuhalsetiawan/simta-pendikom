@@ -20,6 +20,8 @@ import LecturerWorkloadWidget from "../_components/staff/lecturer-workload-widge
 
 import { MultiRoleSwitcher } from "../_components/shared/multi-role-switcher";
 import { DashboardActionTrackerProvider } from "../_components/shared/dashboard-action-tracker";
+import { isTesterStaff } from "@/lib/constants/tester";
+import DemoStaffDashboardView from "./demo-staff-dashboard-view";
 
 export default async function StaffDashboard() {
     const session = await auth.api.getSession({
@@ -29,6 +31,10 @@ export default async function StaffDashboard() {
     if (!session) redirect("/login");
     const roles = JSON.parse(session.user.role || "[]") as string[];
     if (!roles.includes("staff")) redirect("/");
+
+    if (isTesterStaff(session.user.username, session.user.role, "staff")) {
+        return <DemoStaffDashboardView />;
+    }
 
     const staffRole = await getStaffRole(session.user.username);
     const isAdminProdi = staffRole === 'admin_prodi';
