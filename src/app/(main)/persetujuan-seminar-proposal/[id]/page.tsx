@@ -11,14 +11,21 @@ import { ProposalOrThesisInfoCard } from "@/components/shared/proposal-or-thesis
 import { SeminarProposalSignersCardList } from "@/components/shared/seminar-proposal-signers-card-list";
 import { SharedPdfPreview } from "@/components/shared/shared-pdf-preview";
 import { SeminarActionController } from "@/app/(main)/dashboard/_components/staff/seminar-action-controller";
-import { isTesterLecturer } from "@/lib/constants/tester";
+import { isTesterLecturer, isTesterStaff } from "@/lib/constants/tester";
 import { DemoLecturerSeminarApprovalView } from "@/components/demo/demo-lecturer-views";
+import { DemoStaffSeminarRequestView } from "@/components/demo/demo-staff-views";
+import { getActiveRoleCookie } from "@/lib/actions/cookies";
 
 export default async function PersetujuanSeminarProposalPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     const session = await auth.api.getSession({ headers: await headers() });
+    const activeRole = session ? await getActiveRoleCookie() : null;
 
-    if (isTesterLecturer(session?.user?.username) || id.startsWith("demo-lec-")) {
+    if (isTesterStaff(session?.user?.username, session?.user?.role, activeRole)) {
+        return <DemoStaffSeminarRequestView seminarId={id} type="seminar_proposal" />;
+    }
+
+    if (isTesterLecturer(session?.user?.username, session?.user?.role) || id.startsWith("demo-lec-")) {
         return <DemoLecturerSeminarApprovalView seminarId={id} type="seminar_proposal" />;
     }
 

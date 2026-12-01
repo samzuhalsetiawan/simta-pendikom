@@ -25,6 +25,8 @@ interface SeminarActionControllerProps {
     hasSignature?: boolean;
     onLecturerApproveDemo?: (useSignature: boolean) => void | Promise<void>;
     onRejectDemo?: (reason: string) => void | Promise<void>;
+    onScheduleDemo?: (date: string, venue: string) => void | Promise<void>;
+    onApproveFinalDemo?: () => void | Promise<void>;
 }
 
 export function SeminarActionController({
@@ -37,6 +39,8 @@ export function SeminarActionController({
     hasSignature = false,
     onLecturerApproveDemo,
     onRejectDemo,
+    onScheduleDemo,
+    onApproveFinalDemo,
 }: SeminarActionControllerProps) {
     const router = useRouter();
     
@@ -55,6 +59,12 @@ export function SeminarActionController({
 
     const handleSchedule = async (selectedDate: string, selectedVenue?: string) => {
         setLoadingSchedule(true);
+        if (onScheduleDemo) {
+            await onScheduleDemo(selectedDate, (selectedVenue || "").trim());
+            setIsScheduleOpen(false);
+            setLoadingSchedule(false);
+            return;
+        }
         const res = await approveSeminarRequest(id, type, selectedDate, (selectedVenue || "").trim());
         if (res.error) {
             toast.error(res.error);
@@ -68,6 +78,11 @@ export function SeminarActionController({
 
     const handleApproveFinalDoc = async () => {
         setLoadingApproveFinal(true);
+        if (onApproveFinalDemo) {
+            await onApproveFinalDemo();
+            setLoadingApproveFinal(false);
+            return;
+        }
         const res = await approvePendadaranFinalDocument(id);
         if (res.error) {
             toast.error(res.error);
