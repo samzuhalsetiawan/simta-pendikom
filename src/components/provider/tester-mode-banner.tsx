@@ -30,7 +30,15 @@ export function TesterModeBanner() {
             <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium">
                 <FlaskConical className="h-4 w-4 shrink-0" />
                 <span>
-                    Mode Tester — semua data bersifat lokal &amp; hilang saat tab ditutup.
+                    Mode Tester. Mohon untuk mengisi kuisioner berikut:{" "}
+                    <a
+                        href="https://forms.gle/Nf2Nury27XNytAoAA"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline font-semibold hover:text-amber-900 dark:hover:text-amber-200 transition-colors"
+                    >
+                        https://forms.gle/Nf2Nury27XNytAoAA
+                    </a>
                 </span>
             </div>
             <button
