@@ -1,3 +1,12 @@
 allowBuilds:
+  esbuild: true
   msw: true
+  puppeteer: true
   sharp: true
+permissions:
+  dotenv:
+    skills: [dotenv, dotenvx]
+skills:
+  dirs:
+    - .agent/skills
+    - .agents/skills
