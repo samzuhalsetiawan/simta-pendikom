@@ -2,7 +2,21 @@ import { Toaster } from "@/components/base/sonner";
 import { ThemeProvider } from "@/components/provider/theme-provider";
 import { RealtimeProvider } from "@/components/provider/realtime-provider";
 import localFont from "next/font/local";
+import type { Metadata } from "next";
 import "./globals.css";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    images: [{ url: "/og.png", width: 576, height: 302, alt: "SIMTA Pendikom" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/og.png"],
+  },
+};
 
 const fontSans = localFont({
   src: "../fonts/nunito.woff2",
