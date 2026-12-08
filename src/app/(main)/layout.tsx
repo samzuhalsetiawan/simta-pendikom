@@ -5,7 +5,6 @@ import { Footer } from "@/components/footer";
 import { DemoProvider } from "@/components/provider/demo-provider";
 import { DemoLecturerProvider } from "@/components/provider/demo-lecturer-provider";
 import { DemoStaffProvider } from "@/components/provider/demo-staff-provider";
-import { TesterModeBanner } from "@/components/provider/tester-mode-banner";
 import { isTesterUser, isTesterLecturer, isTesterStaff } from "@/lib/constants/tester";
 import type { DemoLecturer } from "@/lib/constants/tester";
 import type { DemoThesis } from "@/components/provider/demo-provider";
@@ -222,8 +221,6 @@ export default async function MainLayout({
     }
   }
 
-  const isAnyTesterActive = isTester || isTesterLec || isTesterStaffActive;
-
   return (
     <DemoProvider
       isTester={isTester}
@@ -245,7 +242,6 @@ export default async function MainLayout({
         >
           <div className="flex min-h-screen flex-col">
             <div className="sticky top-0 z-50">
-              {isAnyTesterActive && <TesterModeBanner />}
               <Navbar
                   pendingConsultationsCount={pendingConsultationsCount}
                   activeRole={activeRole}
